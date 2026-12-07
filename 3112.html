@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>에어 프루트 닌자 - MediaPipe Hand Tracking Game</title>
-    <!-- Tailwind CSS CDN -->
+    <title>나루토 인술 배틀 HARDCORE - 아카츠키 보스 러시</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & Black Han Sans -->
+    <!-- Google Fonts: Black Han Sans & Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #090d16;
+            background-color: #07090f;
             color: #ffffff;
             overflow: hidden;
             user-select: none;
@@ -19,1061 +19,1479 @@
         }
         .title-font {
             font-family: 'Black Han Sans', sans-serif;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
         }
-        /* 게임 캔버스 반응형 풀스크린 유지 */
         #gameCanvas {
             display: block;
             width: 100vw;
             height: 100vh;
             object-fit: cover;
         }
-        /* 글래스모피즘 패널 스타일 */
         .glass-panel {
-            background: rgba(15, 23, 42, 0.78);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            background: rgba(11, 15, 28, 0.82);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75);
         }
-        /* 네온 버튼 효과 */
-        .btn-neon {
-            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
-            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+        .jutsu-card {
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(15, 23, 42, 0.72);
         }
-        .btn-neon:hover:not(:disabled) {
-            transform: translateY(-2px) scale(1.03);
-            box-shadow: 0 0 30px rgba(6, 182, 212, 0.8);
+        .jutsu-card.active {
+            transform: translateY(-6px) scale(1.04);
+            border-color: #38bdf8;
+            background: rgba(14, 116, 144, 0.45);
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.55);
         }
-        .btn-neon:active:not(:disabled) {
-            transform: translateY(1px) scale(0.98);
+        .jutsu-card.fire-ready {
+            transform: translateY(-6px) scale(1.05);
+            border-color: #f97316;
+            background: rgba(194, 65, 12, 0.55);
+            box-shadow: 0 0 26px rgba(249, 115, 22, 0.85);
+            animation: pulseFire 0.8s infinite alternate;
         }
-        .btn-neon:disabled {
-            opacity: 0.5;
+        @keyframes pulseFire {
+            from { box-shadow: 0 0 15px rgba(249, 115, 22, 0.6); }
+            to { box-shadow: 0 0 32px rgba(251, 191, 36, 0.95); }
+        }
+        .btn-shinobi {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #dc2626 100%);
+            box-shadow: 0 0 25px rgba(249, 115, 22, 0.5);
+            transition: all 0.2s ease;
+        }
+        .btn-shinobi:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 35px rgba(249, 115, 22, 0.85);
+        }
+        .btn-shinobi:disabled {
+            opacity: 0.45;
             cursor: not-allowed;
-            box-shadow: none;
         }
-        /* 로딩 스피너 */
         .loader {
             border: 4px solid rgba(255, 255, 255, 0.15);
-            border-left-color: #22d3ee;
+            border-left-color: #f97316;
             border-radius: 50%;
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             animation: spin 1s linear infinite;
         }
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            to { transform: rotate(360deg); }
         }
-        /* 데미지 화면 붉은 점멸 효과 */
-        @keyframes flashRed {
-            0% { background-color: rgba(239, 68, 68, 0.45); }
-            100% { background-color: rgba(239, 68, 68, 0); }
+        @keyframes damageFlash {
+            0% { background-color: rgba(220, 38, 38, 0.5); }
+            100% { background-color: rgba(220, 38, 38, 0); }
         }
-        .damage-flash {
-            animation: flashRed 0.4s ease-out forwards;
+        .flash-red {
+            animation: damageFlash 0.4s ease-out forwards;
         }
     </style>
 </head>
 <body class="relative w-screen h-screen overflow-hidden">
 
-    <!-- 숨겨진 웹캠 비디오 스트림 엘리먼트 -->
+    <!-- 숨겨진 웹캠 비디오 -->
     <video id="webcam" autoplay playsinline muted class="hidden"></video>
 
-    <!-- 메인 게임 렌더링 캔버스 -->
+    <!-- 메인 배틀 캔버스 -->
     <canvas id="gameCanvas"></canvas>
 
-    <!-- 피격 / 폭탄 폭발 시 화면 플래시 오버레이 -->
+    <!-- 피격 화면 플래시 -->
     <div id="flashOverlay" class="pointer-events-none fixed inset-0 z-10"></div>
 
-    <!-- 상단 HUD (게임 진행 중 표시) -->
-    <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-4 sm:p-6 flex justify-between items-start pointer-events-none">
-        <!-- 좌측: 현재 점수 및 최고 점수 -->
-        <div class="flex flex-col gap-1">
-            <div class="flex items-baseline gap-3">
-                <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-cyan-400">SCORE</span>
-                <span id="scoreDisplay" class="title-font text-4xl sm:text-6xl text-white drop-shadow-[0_2px_10px_rgba(34,211,238,0.6)]">0</span>
+    <!-- 상단 배틀 HUD -->
+    <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-3 sm:p-5 flex flex-col gap-2 pointer-events-none">
+        <div class="flex flex-wrap justify-between items-start gap-3">
+            <!-- 좌측: 플레이어 HP & 차크라 게이지 -->
+            <div class="glass-panel rounded-2xl p-3 sm:p-4 w-64 sm:w-80">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-extrabold tracking-wider text-amber-400">🍃 나뭇잎 닌자 (PLAYER)</span>
+                    <span id="hpText" class="text-xs font-bold text-slate-200">100 / 100</span>
+                </div>
+                <!-- HP 바 -->
+                <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden mb-2.5 border border-slate-700">
+                    <div id="hpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-200" style="width: 100%"></div>
+                </div>
+
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-extrabold tracking-wider text-cyan-400">🌀 차크라 (CHAKRA)</span>
+                    <span id="chakraText" class="text-xs font-bold text-cyan-200">100 / 100</span>
+                </div>
+                <!-- 차크라 바 -->
+                <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="chakraBar" class="h-full bg-gradient-to-r from-blue-600 via-cyan-400 to-sky-300 transition-all duration-150" style="width: 100%"></div>
+                </div>
             </div>
-            <div class="text-xs sm:text-sm text-slate-300 font-semibold">
-                최고 기록: <span id="hudHighScore" class="text-amber-400">0</span>
+
+            <!-- 중앙: 웨이브 및 현재 인식 상태 배너 -->
+            <div class="flex flex-col items-center gap-1.5">
+                <div class="glass-panel px-5 py-1.5 rounded-full flex items-center gap-3">
+                    <span id="waveDisplay" class="title-font text-lg sm:text-2xl text-amber-400">WAVE 1</span>
+                    <span class="text-slate-600">|</span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-200">SCORE: <span id="scoreDisplay" class="text-cyan-300">0</span></span>
+                    <span id="comboBadge" class="hidden px-2 py-0.5 rounded-full bg-orange-500 text-white text-xs font-extrabold">2 HIT</span>
+                </div>
+                <div id="statusBanner" class="px-4 py-1 rounded-full bg-slate-900/85 border border-slate-700/80 text-xs sm:text-sm font-bold text-cyan-300 shadow-lg">
+                    손동작으로 인을 맺어 인술을 시전하세요!
+                </div>
             </div>
-            <!-- 콤보 배지 -->
-            <div id="comboBadge" class="hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-pink-500 text-white font-extrabold text-sm sm:text-base shadow-lg animate-bounce">
-                <span>🔥</span>
-                <span id="comboText">3 COMBO!</span>
+
+            <!-- 우측: 적 닌자 상태 패널 -->
+            <div id="enemyHud" class="glass-panel rounded-2xl p-3 sm:p-4 w-64 sm:w-80 text-right border-rose-500/30">
+                <div class="flex items-center justify-between mb-1">
+                    <span id="enemyHpText" class="text-xs font-bold text-rose-200">180 / 180</span>
+                    <span id="enemyName" class="text-xs font-extrabold tracking-wider text-rose-400">아카츠키 정예 닌자 ☁️</span>
+                </div>
+                <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700 mb-2">
+                    <div id="enemyHpBar" class="h-full bg-gradient-to-l from-rose-600 to-orange-500 transition-all duration-200 ml-auto" style="width: 100%"></div>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span id="weaknessBadge" class="px-2 py-0.5 rounded bg-orange-500/25 border border-orange-400/50 text-orange-300 font-extrabold">
+                        🎯 약점: 🔥 화둔 (2.5x)
+                    </span>
+                    <span id="shieldBadge" class="hidden px-2 py-0.5 rounded bg-cyan-500/30 border border-cyan-400 text-cyan-200 font-extrabold animate-pulse">
+                        🛡️ 방어막 (치도리 파훼)
+                    </span>
+                </div>
+                <div id="enemyActionHint" class="text-[11px] font-semibold text-amber-300 mt-1.5">
+                    적 동향: 살기를 뿜으며 차크라를 모으는 중...
+                </div>
             </div>
         </div>
+    </div>
 
-        <!-- 중앙: 손 인식 상태 인디케이터 -->
-        <div id="handStatusPill" class="px-3.5 py-1.5 rounded-full glass-panel flex items-center gap-2 text-xs sm:text-sm font-semibold transition-colors duration-300">
-            <span id="handStatusDot" class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-            <span id="handStatusText" class="text-slate-200">손을 카메라에 보여주세요</span>
-        </div>
-
-        <!-- 우측: 남은 목숨 (하트 3개) -->
-        <div class="flex flex-col items-end gap-2">
-            <div id="livesContainer" class="flex items-center gap-1.5 sm:gap-2 text-2xl sm:text-3xl drop-shadow-md">
-                <span class="heart-icon transition-transform duration-300">❤️</span>
-                <span class="heart-icon transition-transform duration-300">❤️</span>
-                <span class="heart-icon transition-transform duration-300">❤️</span>
+    <!-- 긴급 QTE 회피 경고 배너 (중앙 상단) -->
+    <div id="qteOverlay" class="hidden fixed top-1/4 left-1/2 -translate-x-1/2 z-30 pointer-events-none w-11/12 max-w-md">
+        <div class="bg-rose-950/90 border-2 border-rose-500 rounded-2xl p-4 text-center shadow-[0_0_40px_rgba(244,63,94,0.85)] animate-bounce">
+            <div class="text-xs font-extrabold tracking-widest text-rose-300 uppercase mb-1">⚠️ LETHAL JUTSU INCOMING ⚠️</div>
+            <div id="qteInstruction" class="title-font text-2xl sm:text-3xl text-white mb-2">
+                고개를 좌/우로 기울여 회피!
             </div>
-            <span class="text-[11px] sm:text-xs text-slate-400 font-medium">과일을 놓치거나 폭탄을 베면 감소</span>
+            <p class="text-xs text-amber-300 font-bold mb-2">또는 그림자 분신술 [5] / 방향키 [← / →]</p>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-rose-400/50">
+                <div id="qteTimerBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-75" style="width: 100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 하단: 5대 인술 가이드 및 실시간 제스처 인식 바 -->
+    <div id="jutsuDeck" class="hidden fixed bottom-0 left-0 right-0 z-20 p-2 sm:p-4 pointer-events-none">
+        <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1.5 sm:gap-3">
+            <!-- 1. 차크라 충전 -->
+            <div id="card-chakra" class="jutsu-card rounded-xl sm:rounded-2xl p-2 sm:p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-lg sm:text-2xl">🙏</span>
+                    <span class="text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">[1] 회복</span>
+                </div>
+                <div class="mt-1">
+                    <div class="font-extrabold text-xs sm:text-sm text-white truncate">차크라 충전</div>
+                    <p class="text-[10px] sm:text-[11px] text-slate-300 leading-tight mt-0.5">양손 모으기 / 주먹 쥐기</p>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                    <div id="conf-chakra" class="h-full bg-cyan-400 transition-all duration-100" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 2. 화둔 호화구의 술 -->
+            <div id="card-fireball" class="jutsu-card rounded-xl sm:rounded-2xl p-2 sm:p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-lg sm:text-2xl">🔥</span>
+                    <span class="text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300">[2+Space] 42</span>
+                </div>
+                <div class="mt-1">
+                    <div class="font-extrabold text-xs sm:text-sm text-orange-300 truncate">화둔·호화구</div>
+                    <p class="text-[10px] sm:text-[11px] text-slate-300 leading-tight mt-0.5">양손 삼각 인 + 입 벌리기</p>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                    <div id="conf-fireball" class="h-full bg-orange-500 transition-all duration-100" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 3. 나선환 -->
+            <div id="card-rasengan" class="jutsu-card rounded-xl sm:rounded-2xl p-2 sm:p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-lg sm:text-2xl">🌀</span>
+                    <span class="text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">[3] 38</span>
+                </div>
+                <div class="mt-1">
+                    <div class="font-extrabold text-xs sm:text-sm text-sky-300 truncate">나선환</div>
+                    <p class="text-[10px] sm:text-[11px] text-slate-300 leading-tight mt-0.5">한 손바닥 펴서 앞으로 뻗기</p>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                    <div id="conf-rasengan" class="h-full bg-sky-400 transition-all duration-100" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 4. 치도리 -->
+            <div id="card-chidori" class="jutsu-card rounded-xl sm:rounded-2xl p-2 sm:p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-lg sm:text-2xl">⚡</span>
+                    <span class="text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">[4] 48 · 파훼</span>
+                </div>
+                <div class="mt-1">
+                    <div class="font-extrabold text-xs sm:text-sm text-indigo-300 truncate">치도리 (뇌절)</div>
+                    <p class="text-[10px] sm:text-[11px] text-slate-300 leading-tight mt-0.5">검지·중지 펴고 빠르게 찌르기</p>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                    <div id="conf-chidori" class="h-full bg-indigo-400 transition-all duration-100" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 5. 그림자 분신술 -->
+            <div id="card-clones" class="jutsu-card rounded-xl sm:rounded-2xl p-2 sm:p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-lg sm:text-2xl">👥</span>
+                    <span class="text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">[5] 50 · 회피</span>
+                </div>
+                <div class="mt-1">
+                    <div class="font-extrabold text-xs sm:text-sm text-amber-300 truncate">그림자 분신술</div>
+                    <p class="text-[10px] sm:text-[11px] text-slate-300 leading-tight mt-0.5">양손 검지·중지 교차 (십자 인)</p>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                    <div id="conf-clones" class="h-full bg-amber-400 transition-all duration-100" style="width: 0%"></div>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- 시작 화면 오버레이 -->
-    <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-xs font-bold mb-3">
-                <span>🖐️ AI Hand Tracking Arcade</span>
+    <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+        <div class="glass-panel max-w-2xl w-full rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center my-auto border-rose-500/30">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold mb-3">
+                <span>☁️ HARDCORE AKATSUKI BOSS RUSH</span>
             </div>
-            <h1 class="title-font text-4xl sm:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-amber-300 mb-2 drop-shadow">
-                에어 프루트 닌자
+            <h1 class="title-font text-4xl sm:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-orange-400 to-amber-300 mb-2">
+                나루토 인술 배틀 : 극한
             </h1>
-            <p class="text-slate-300 text-sm sm:text-base mb-6">
-                컨트롤러 없이 웹캠 앞에서 <strong>검지 손가락</strong>을 휘둘러 과일을 베세요!
+            <p class="text-slate-300 text-sm sm:text-base mb-5 max-w-lg">
+                방어막 파훼, 속성 약점 공략, 고개 기울이기 QTE 회피까지 총동원해 <strong>아카츠키 보스 러시</strong>를 돌파하세요!
             </p>
 
-            <!-- 게임 방법 안내 카드 -->
-            <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-left">
-                <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-slate-700/60">
-                    <div class="text-2xl mb-1">☝️</div>
-                    <div class="font-bold text-sm text-cyan-300">검지 칼날</div>
-                    <p class="text-xs text-slate-300 mt-1">검지 끝을 빠르게 휘둘러 날아오는 과일을 베세요.</p>
+            <!-- 하드코어 핵심 규칙 카드 -->
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5 text-left text-xs">
+                <div class="bg-slate-900/80 p-3 rounded-xl border border-indigo-500/40 flex items-start gap-2.5">
+                    <span class="text-2xl">🛡️</span>
+                    <div>
+                        <div class="font-bold text-indigo-300">방어막 파훼 (치도리 필수)</div>
+                        <p class="text-slate-400 mt-0.5">보스가 푸른 방어막을 전개하면 일반 인술은 튕겨납니다. 오직 <strong>치도리(4)</strong>로만 파괴할 수 있습니다.</p>
+                    </div>
                 </div>
-                <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-slate-700/60">
-                    <div class="text-2xl mb-1">🍉</div>
-                    <div class="font-bold text-sm text-emerald-300">연속 콤보</div>
-                    <p class="text-xs text-slate-300 mt-1">한 번의 휘두르기로 여러 과일을 베면 보너스 점수!</p>
+                <div class="bg-slate-900/80 p-3 rounded-xl border border-orange-500/40 flex items-start gap-2.5">
+                    <span class="text-2xl">🎯</span>
+                    <div>
+                        <div class="font-bold text-orange-400">속성 약점 2.5배 치명타</div>
+                        <p class="text-slate-400 mt-0.5">보스 머리 위 약점 속성(화둔/나선환/치도리)을 맞추면 <strong>2.5배</strong> 치명타 피해가 들어갑니다.</p>
+                    </div>
                 </div>
-                <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-slate-700/60">
-                    <div class="text-2xl mb-1">💣</div>
-                    <div class="font-bold text-sm text-rose-400">폭탄 주의</div>
-                    <p class="text-xs text-slate-300 mt-1">폭탄을 건드리면 하트가 줄어들고 화면이 흔들립니다.</p>
+                <div class="bg-slate-900/80 p-3 rounded-xl border border-rose-500/40 flex items-start gap-2.5">
+                    <span class="text-2xl">🙇</span>
+                    <div>
+                        <div class="font-bold text-rose-400">긴급 QTE 대기술 회피</div>
+                        <p class="text-slate-400 mt-0.5">경고 시 <strong>고개를 좌/우로 기울이거나(방향키 ←/→)</strong> 그림자 분신술(5)로 대기술을 회피하세요!</p>
+                    </div>
+                </div>
+                <div class="bg-slate-900/80 p-3 rounded-xl border border-cyan-500/40 flex items-start gap-2.5">
+                    <span class="text-2xl">💥</span>
+                    <div>
+                        <div class="font-bold text-cyan-300">인술 상쇄 (CLASH) & 차크라 관리</div>
+                        <p class="text-slate-400 mt-0.5">적의 화염탄을 내 인술로 격추해 상쇄 보너스를 얻고, 주먹(1)으로 차크라를 수시로 충전하세요.</p>
+                    </div>
                 </div>
             </div>
 
-            <!-- AI 모델 로딩 상태 표시 -->
+            <!-- AI 모델 로딩 표시 -->
             <div id="loadingBox" class="flex flex-col items-center gap-2 my-2">
                 <div class="loader"></div>
-                <p id="loadingText" class="text-xs sm:text-sm text-cyan-300 font-medium">MediaPipe 손 추적 AI 모델 로딩 중...</p>
+                <p id="loadingText" class="text-xs sm:text-sm text-amber-300 font-semibold">Hand & Face 듀얼 비전 AI 모델 초기화 중...</p>
             </div>
 
-            <!-- 카메라 권한 안내 및 에러 메시지 박스 -->
-            <div id="errorBox" class="hidden w-full bg-rose-950/80 border border-rose-500/50 rounded-2xl p-4 mb-4 text-left">
-                <div class="flex items-center gap-2 text-rose-300 font-bold text-sm mb-1">
-                    <span>⚠️ 카메라 접근 오류</span>
-                </div>
-                <p id="errorMessage" class="text-xs text-rose-200 leading-relaxed">
-                    카메라 권한이 거부되었거나 웹캠을 찾을 수 없습니다. 브라우저 주소창의 카메라 아이콘을 눌러 권한을 허용한 뒤 다시 시도해 주세요.
-                </p>
+            <!-- 웹캠 오류 / 폴백 안내 -->
+            <div id="errorBox" class="hidden w-full bg-amber-950/80 border border-amber-500/50 rounded-2xl p-3.5 mb-4 text-left">
+                <div class="font-bold text-amber-300 text-xs sm:text-sm mb-1">⚠️ 웹캠 연결 안내 (키보드 모드 지원)</div>
+                <p id="errorMessage" class="text-xs text-amber-100 leading-relaxed"></p>
             </div>
 
-            <!-- 시작 버튼 -->
-            <button id="startBtn" disabled class="btn-neon w-full py-4 rounded-2xl font-extrabold text-lg sm:text-xl text-slate-950 tracking-wide mt-2">
-                카메라 켜고 게임 시작
-            </button>
-            <p class="text-[11px] text-slate-400 mt-3">
-                * 모든 영상 처리는 기기 내부(로컬)에서만 실행되며 서버로 전송되지 않습니다.
-            </p>
+            <div class="w-full flex flex-col sm:flex-row gap-3 mt-2">
+                <button id="startWebcamBtn" disabled class="btn-shinobi flex-1 py-3.5 px-6 rounded-2xl font-extrabold text-base sm:text-lg text-white">
+                    🎥 웹캠으로 인술 배틀 시작
+                </button>
+                <button id="startKeyboardBtn" disabled class="py-3.5 px-5 rounded-2xl font-bold text-sm bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
+                    ⌨️ 키보드 모드로 테스트
+                </button>
+            </div>
         </div>
     </div>
 
-    <!-- 게임 오버 화면 오버레이 -->
-    <div id="gameOverScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-        <div class="glass-panel max-w-md w-full rounded-3xl p-7 sm:p-9 text-center flex flex-col items-center">
-            <div class="text-5xl mb-2">🥷</div>
-            <h2 class="title-font text-4xl sm:text-5xl text-rose-400 mb-1">GAME OVER</h2>
-            <p class="text-slate-300 text-sm mb-6">훌륭한 닌자 실력이었습니다!</p>
+    <!-- 게임 종료 / 승리 화면 -->
+    <div id="endScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-7 text-center flex flex-col items-center">
+            <div id="endEmoji" class="text-5xl mb-2">🏆</div>
+            <h2 id="endTitle" class="title-font text-4xl sm:text-5xl text-amber-400 mb-1">임무 완수!</h2>
+            <p id="endSubtitle" class="text-slate-300 text-sm mb-6">모든 탈주 닌자를 격퇴했습니다!</p>
 
-            <div class="w-full bg-slate-900/80 rounded-2xl p-5 border border-slate-700/70 mb-6 flex justify-around items-center">
-                <div class="flex flex-col">
-                    <span class="text-xs text-slate-400 font-semibold uppercase">최종 점수</span>
-                    <span id="finalScore" class="title-font text-4xl sm:text-5xl text-cyan-300 mt-1">0</span>
+            <div class="w-full bg-slate-900/90 rounded-2xl p-5 border border-slate-700/70 mb-6 flex justify-around">
+                <div>
+                    <div class="text-xs text-slate-400 font-bold">도달 웨이브</div>
+                    <div id="finalWave" class="title-font text-3xl text-orange-400 mt-1">WAVE 3</div>
                 </div>
-                <div class="h-12 w-px bg-slate-700"></div>
-                <div class="flex flex-col">
-                    <span class="text-xs text-slate-400 font-semibold uppercase">최고 기록</span>
-                    <span id="finalHighScore" class="title-font text-4xl sm:text-5xl text-amber-400 mt-1">0</span>
+                <div class="w-px bg-slate-700"></div>
+                <div>
+                    <div class="text-xs text-slate-400 font-bold">최종 점수</div>
+                    <div id="finalScore" class="title-font text-3xl text-cyan-300 mt-1">0</div>
                 </div>
             </div>
 
-            <div id="newRecordBanner" class="hidden mb-5 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
-                🎉 신기록을 달성했습니다!
-            </div>
-
-            <button id="restartBtn" class="btn-neon w-full py-4 rounded-2xl font-extrabold text-lg text-slate-950 tracking-wide">
-                다시 도전하기
+            <button id="restartBtn" class="btn-shinobi w-full py-4 rounded-2xl font-extrabold text-lg text-white">
+                다시 배틀 시작하기
             </button>
         </div>
     </div>
 
-    <!-- MediaPipe Tasks Vision ES Module 스크립트 -->
+    <!-- MediaPipe Tasks Vision ES Module -->
     <script type="module">
-        import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+        import { HandLandmarker, FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
         // ==========================================
-        // 1. DOM 요소 및 전역 상태 변수 초기화
+        // 1. DOM 요소 & 전역 상태
         // ==========================================
         const video = document.getElementById("webcam");
         const canvas = document.getElementById("gameCanvas");
         const ctx = canvas.getContext("2d");
 
         const startScreen = document.getElementById("startScreen");
-        const gameOverScreen = document.getElementById("gameOverScreen");
+        const endScreen = document.getElementById("endScreen");
         const hud = document.getElementById("hud");
-        const startBtn = document.getElementById("startBtn");
+        const jutsuDeck = document.getElementById("jutsuDeck");
+        const startWebcamBtn = document.getElementById("startWebcamBtn");
+        const startKeyboardBtn = document.getElementById("startKeyboardBtn");
         const restartBtn = document.getElementById("restartBtn");
         const loadingBox = document.getElementById("loadingBox");
-        const loadingText = document.getElementById("loadingText");
         const errorBox = document.getElementById("errorBox");
         const errorMessage = document.getElementById("errorMessage");
-
-        const scoreDisplay = document.getElementById("scoreDisplay");
-        const hudHighScore = document.getElementById("hudHighScore");
-        const comboBadge = document.getElementById("comboBadge");
-        const comboText = document.getElementById("comboText");
-        const handStatusPill = document.getElementById("handStatusPill");
-        const handStatusDot = document.getElementById("handStatusDot");
-        const handStatusText = document.getElementById("handStatusText");
-        const livesContainer = document.getElementById("livesContainer");
         const flashOverlay = document.getElementById("flashOverlay");
 
-        const finalScoreEl = document.getElementById("finalScore");
-        const finalHighScoreEl = document.getElementById("finalHighScore");
-        const newRecordBanner = document.getElementById("newRecordBanner");
+        // HUD 요소
+        const hpBar = document.getElementById("hpBar");
+        const hpText = document.getElementById("hpText");
+        const chakraBar = document.getElementById("chakraBar");
+        const chakraText = document.getElementById("chakraText");
+        const waveDisplay = document.getElementById("waveDisplay");
+        const scoreDisplay = document.getElementById("scoreDisplay");
+        const comboBadge = document.getElementById("comboBadge");
+        const statusBanner = document.getElementById("statusBanner");
 
-        // 게임 상태 관리 객체
-        const gameState = {
-            isRunning: false,
-            score: 0,
-            highScore: parseInt(localStorage.getItem("airFruitNinja_highScore") || "0", 10),
-            lives: 3,
-            maxLives: 3,
-            lastSpawnTime: 0,
-            spawnInterval: 1800, // 초기 스폰 간격 (ms)
-            difficultyMultiplier: 1.0,
-            shakeTime: 0,
-            shakeIntensity: 0
+        const enemyNameEl = document.getElementById("enemyName");
+        const enemyHpBar = document.getElementById("enemyHpBar");
+        const enemyHpText = document.getElementById("enemyHpText");
+        const enemyActionHint = document.getElementById("enemyActionHint");
+        const weaknessBadge = document.getElementById("weaknessBadge");
+        const shieldBadge = document.getElementById("shieldBadge");
+        const qteOverlay = document.getElementById("qteOverlay");
+        const qteTimerBar = document.getElementById("qteTimerBar");
+
+        // 인술 카드 & 신뢰도 바
+        const cards = {
+            chakra: document.getElementById("card-chakra"),
+            fireball: document.getElementById("card-fireball"),
+            rasengan: document.getElementById("card-rasengan"),
+            chidori: document.getElementById("card-chidori"),
+            clones: document.getElementById("card-clones")
+        };
+        const confBars = {
+            chakra: document.getElementById("conf-chakra"),
+            fireball: document.getElementById("conf-fireball"),
+            rasengan: document.getElementById("conf-rasengan"),
+            chidori: document.getElementById("conf-chidori"),
+            clones: document.getElementById("conf-clones")
         };
 
-        // MediaPipe & 손 추적 관련 변수
+        // MediaPipe 모델 인스턴스
         let handLandmarker = null;
-        let lastVideoTime = -1;
+        let faceLandmarker = null;
         let isCameraReady = false;
+        let lastVideoTime = -1;
 
-        // 검지(Landmark 8) 추적 및 이동 평균(Smoothing) 필터용 상태
-        const pointer = {
-            active: false,
-            rawX: 0,
-            rawY: 0,
-            smoothX: 0,
-            smoothY: 0,
-            prevX: 0,
-            prevY: 0,
-            speed: 0,
-            isSlicing: false,
-            trail: [] // 칼날 궤적 포인트 배열 {x, y, time, isSlicing}
-        };
-
-        // 게임 엔티티 배열
-        let fruits = [];
-        let slicedHalves = [];
-        let particles = [];
-        let floatingTexts = [];
-
-        // 콤보 판정용 상태
-        let comboCount = 0;
-        let lastSliceTimestamp = 0;
-        let lastComboX = 0;
-        let lastComboY = 0;
-
-        // 과일 종류 정의 (이모지, 과즙 색상, 반경, 점수)
-        const FRUIT_TYPES = [
-            { name: "watermelon", emoji: "🍉", color: "#ff3b5c", innerColor: "#ff6b81", radius: 46, score: 10 },
-            { name: "apple",      emoji: "🍎", color: "#ef4444", innerColor: "#fef08a", radius: 38, score: 10 },
-            { name: "orange",     emoji: "🍊", color: "#f97316", innerColor: "#fdba74", radius: 38, score: 10 },
-            { name: "banana",     emoji: "🍌", color: "#eab308", innerColor: "#fef9c3", radius: 40, score: 15 },
-            { name: "strawberry", emoji: "🍓", color: "#f43f5e", innerColor: "#fda4af", radius: 34, score: 15 },
-            { name: "pineapple",  emoji: "🍍", color: "#facc15", innerColor: "#fef08a", radius: 48, score: 20 },
-            { name: "peach",      emoji: "🍑", color: "#fb7185", innerColor: "#ffe4e6", radius: 38, score: 15 }
+        // 하드코어 아카츠키 보스 러시 웨이브 정의
+        const WAVES = [
+            { name: "아카츠키 정예 · 사소리 🦂", emoji: "🦂", maxHp: 220, attackInterval: 2.5, speed: 1.25, color: "#a855f7", shieldCooldown: 9.0 },
+            { name: "불사 콤비 · 히단 & 카쿠즈 💀", emoji: "👹", maxHp: 340, attackInterval: 2.0, speed: 1.55, color: "#ef4444", shieldCooldown: 7.5 },
+            { name: "만화경 사륜안 · 우치하 이타치 👁️", emoji: "👺", maxHp: 480, attackInterval: 1.65, speed: 1.85, color: "#dc2626", shieldCooldown: 6.5 },
+            { name: "윤회안의 신 · 페인 천도 🌀", emoji: "👿", maxHp: 650, attackInterval: 1.4, speed: 2.1, color: "#f97316", shieldCooldown: 5.5 }
         ];
 
+        const WEAKNESS_TYPES = [
+            { id: "fireball", label: "🔥 화둔 (2.5x)", color: "text-orange-300 border-orange-400/60 bg-orange-500/25" },
+            { id: "rasengan", label: "🌀 나선환 (2.5x)", color: "text-sky-300 border-sky-400/60 bg-sky-500/25" },
+            { id: "chidori",  label: "⚡ 치도리 (2.5x)", color: "text-indigo-300 border-indigo-400/60 bg-indigo-500/25" }
+        ];
+
+        // 게임 상태 객체
+        const game = {
+            running: false,
+            waveIndex: 0,
+            score: 0,
+            highScore: parseInt(localStorage.getItem("narutoHardcore_highScore") || "0", 10),
+            combo: 0,
+            playerHp: 100,
+            playerMaxHp: 100,
+            chakra: 100,
+            maxChakra: 100,
+            shakeTime: 0,
+            shakeMag: 0,
+            // 플레이어 인술 상태
+            activeGesture: null,
+            fireballCharged: false,
+            fireballChargeTime: 0,
+            rasenganCharge: 0,
+            rasenganHandPos: null,
+            chidoriCharge: 0,
+            chidoriHandPos: null,
+            clonesActiveTime: 0,
+            cloneFireTimer: 0,
+            isGuarding: false,
+            jutsuCooldown: 0,
+            // 얼굴/입 & 고개 기울이기 상태
+            mouthPos: { x: 0, y: 0 },
+            jawOpenScore: 0,
+            headRollAngle: 0, // 라디안 (-: 왼쪽 기울임, +: 오른쪽 기울임)
+            dodgeCooldown: 0,
+            dodgeOffsetX: 0,
+            detectedHands: []
+        };
+
+        // 적 보스 상태 객체
+        const enemy = {
+            x: 0,
+            y: 0,
+            baseX: 0,
+            baseY: 0,
+            hp: 220,
+            maxHp: 220,
+            attackTimer: 2.2,
+            telegraphing: false,
+            hitFlash: 0,
+            movePhase: 0,
+            // 하드코어 기믹: 방어막, 약점, QTE 필살기
+            shieldHp: 0,
+            shieldTimer: 6.0,
+            weakness: WEAKNESS_TYPES[0],
+            weaknessTimer: 8.0,
+            qteActive: false,
+            qteTimeLeft: 0,
+            qteMaxTime: 1.8,
+            qteCooldown: 11.0,
+            qteDodged: false
+        };
+
+        // 투사체 및 시각 효과 배열
+        let projectiles = []; // { x, y, vx, vy, radius, type, fromPlayer, damage, color, rotation }
+        let particles = [];
+        let lightningBolts = [];
+        let floatingTexts = [];
+
         // ==========================================
-        // 2. Web Audio API 합성 사운드 시스템 (외부 파일 불필요)
+        // 2. Web Audio API 인술 사운드 합성기
         // ==========================================
-        class SoundEffects {
+        class ShinobiAudio {
             constructor() {
                 this.ctx = null;
             }
-
             init() {
                 if (!this.ctx) {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    this.ctx = new AudioContext();
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AC();
                 }
-                if (this.ctx.state === "suspended") {
-                    this.ctx.resume();
-                }
+                if (this.ctx.state === "suspended") this.ctx.resume();
             }
-
-            // 칼날 휘두르는 소리 (Swoosh)
-            playSwoosh() {
+            playChakra() {
                 if (!this.ctx) return;
-                try {
-                    const now = this.ctx.currentTime;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(560, now + 0.25);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            }
+            playFireball() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                // 화염 굉음 노이즈
+                const bufSize = this.ctx.sampleRate * 0.65;
+                const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < bufSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buf;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = "lowpass";
+                filter.frequency.setValueAtTime(650, now);
+                filter.frequency.exponentialRampToValueAtTime(180, now + 0.65);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+            playRasengan() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.37);
+            }
+            playChidori() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                // 치도리 새 울음소리 같은 고주파 펄스
+                for (let i = 0; i < 4; i++) {
                     const osc = this.ctx.createOscillator();
                     const gain = this.ctx.createGain();
-                    osc.type = "sine";
-                    osc.frequency.setValueAtTime(520, now);
-                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
-
-                    gain.gain.setValueAtTime(0.12, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-
+                    osc.type = "sawtooth";
+                    const t = now + i * 0.06;
+                    osc.frequency.setValueAtTime(1400 + Math.random() * 900, t);
+                    osc.frequency.exponentialRampToValueAtTime(2600, t + 0.05);
+                    gain.gain.setValueAtTime(0.14, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
                     osc.connect(gain);
                     gain.connect(this.ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + 0.13);
-                } catch (e) {}
+                    osc.start(t);
+                    osc.stop(t + 0.06);
+                }
             }
-
-            // 과일 베는 경쾌한 소리 (Slice + Juice Splash)
-            playSlice(combo = 1) {
+            playPoof() {
                 if (!this.ctx) return;
-                try {
-                    const now = this.ctx.currentTime;
-                    // 1. 날카로운 베기 톤 (콤보가 높을수록 피치 상승)
-                    const osc = this.ctx.createOscillator();
-                    const gain = this.ctx.createGain();
-                    osc.type = "triangle";
-                    const baseFreq = 600 + Math.min(combo, 8) * 90;
-                    osc.frequency.setValueAtTime(baseFreq, now);
-                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.6, now + 0.08);
-                    osc.frequency.exponentialRampToValueAtTime(200, now + 0.18);
-
-                    gain.gain.setValueAtTime(0.28, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + 0.19);
-
-                    // 2. 과즙 터지는 노이즈 버스트
-                    const bufferSize = this.ctx.sampleRate * 0.12;
-                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-                    const data = buffer.getChannelData(0);
-                    for (let i = 0; i < bufferSize; i++) {
-                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
-                    }
-                    const noise = this.ctx.createBufferSource();
-                    noise.buffer = buffer;
-
-                    const filter = this.ctx.createBiquadFilter();
-                    filter.type = "bandpass";
-                    filter.frequency.value = 1800;
-
-                    const nGain = this.ctx.createGain();
-                    nGain.gain.setValueAtTime(0.25, now);
-                    nGain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-
-                    noise.connect(filter);
-                    filter.connect(nGain);
-                    nGain.connect(this.ctx.destination);
-                    noise.start(now);
-                } catch (e) {}
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.23);
             }
-
-            // 폭탄 폭발음 (Explosion)
+            playKunai() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(900, now);
+                osc.frequency.exponentialRampToValueAtTime(300, now + 0.09);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
             playExplosion() {
                 if (!this.ctx) return;
-                try {
-                    const now = this.ctx.currentTime;
-                    // 저음 럼블
-                    const osc = this.ctx.createOscillator();
-                    const oscGain = this.ctx.createGain();
-                    osc.type = "sawtooth";
-                    osc.frequency.setValueAtTime(130, now);
-                    osc.frequency.exponentialRampToValueAtTime(28, now + 0.55);
-
-                    oscGain.gain.setValueAtTime(0.45, now);
-                    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-
-                    osc.connect(oscGain);
-                    oscGain.connect(this.ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + 0.56);
-
-                    // 폭발 화이트 노이즈
-                    const bufferSize = this.ctx.sampleRate * 0.5;
-                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-                    const data = buffer.getChannelData(0);
-                    for (let i = 0; i < bufferSize; i++) {
-                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
-                    }
-                    const noise = this.ctx.createBufferSource();
-                    noise.buffer = buffer;
-
-                    const filter = this.ctx.createBiquadFilter();
-                    filter.type = "lowpass";
-                    filter.frequency.setValueAtTime(900, now);
-                    filter.frequency.exponentialRampToValueAtTime(120, now + 0.5);
-
-                    const nGain = this.ctx.createGain();
-                    nGain.gain.setValueAtTime(0.5, now);
-                    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-
-                    noise.connect(filter);
-                    filter.connect(nGain);
-                    nGain.connect(this.ctx.destination);
-                    noise.start(now);
-                } catch (e) {}
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.exponentialRampToValueAtTime(28, now + 0.4);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.42);
             }
-
-            // 과일 놓쳤을 때 경고음
-            playMiss() {
+            playShieldBreak() {
                 if (!this.ctx) return;
-                try {
-                    const now = this.ctx.currentTime;
-                    const osc = this.ctx.createOscillator();
-                    const gain = this.ctx.createGain();
-                    osc.type = "sine";
-                    osc.frequency.setValueAtTime(240, now);
-                    osc.frequency.linearRampToValueAtTime(150, now + 0.22);
-
-                    gain.gain.setValueAtTime(0.2, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + 0.23);
-                } catch (e) {}
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "square";
+                osc.frequency.setValueAtTime(1100, now);
+                osc.frequency.exponentialRampToValueAtTime(220, now + 0.35);
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.36);
+            }
+            playDodge() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(980, now + 0.16);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.17);
             }
         }
-
-        const sfx = new SoundEffects();
+        const sfx = new ShinobiAudio();
 
         // ==========================================
-        // 3. 캔버스 반응형 리사이즈 처리
+        // 3. 캔버스 반응형 크기 조절
         // ==========================================
         function resizeCanvas() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
+            enemy.baseX = canvas.width * 0.78;
+            enemy.baseY = canvas.height * 0.44;
+            if (!game.running) {
+                enemy.x = enemy.baseX;
+                enemy.y = enemy.baseY;
+            }
+            game.mouthPos = { x: canvas.width * 0.26, y: canvas.height * 0.48 };
         }
         window.addEventListener("resize", resizeCanvas);
         resizeCanvas();
 
         // ==========================================
-        // 4. MediaPipe HandLandmarker 초기화
+        // 4. MediaPipe Hand + Face 듀얼 모델 초기화
         // ==========================================
-        async function initMediaPipe() {
+        async function initMediaPipeModels() {
             try {
                 const vision = await FilesetResolver.forVisionTasks(
                     "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
                 );
-                handLandmarker = await HandLandmarker.createFromOptions(vision, {
-                    baseOptions: {
-                        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-                        delegate: "GPU"
-                    },
-                    runningMode: "VIDEO",
-                    numHands: 1,
-                    minHandDetectionConfidence: 0.5,
-                    minHandPresenceConfidence: 0.5,
-                    minTrackingConfidence: 0.5
-                });
+
+                // HandLandmarker와 FaceLandmarker 병렬 로드
+                const [handModel, faceModel] = await Promise.all([
+                    HandLandmarker.createFromOptions(vision, {
+                        baseOptions: {
+                            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                            delegate: "GPU"
+                        },
+                        runningMode: "VIDEO",
+                        numHands: 2,
+                        minHandDetectionConfidence: 0.5,
+                        minHandPresenceConfidence: 0.5,
+                        minTrackingConfidence: 0.5
+                    }),
+                    FaceLandmarker.createFromOptions(vision, {
+                        baseOptions: {
+                            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+                            delegate: "GPU"
+                        },
+                        runningMode: "VIDEO",
+                        outputFaceBlendshapes: true,
+                        numFaces: 1
+                    })
+                ]);
+
+                handLandmarker = handModel;
+                faceLandmarker = faceModel;
 
                 loadingBox.classList.add("hidden");
-                startBtn.disabled = false;
+                startWebcamBtn.disabled = false;
+                startKeyboardBtn.disabled = false;
             } catch (err) {
-                console.error("MediaPipe 초기화 실패:", err);
+                console.error("MediaPipe 모델 로드 오류:", err);
                 loadingBox.classList.add("hidden");
-                showError("AI 모델을 불러오는 중 오류가 발생했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.");
+                startKeyboardBtn.disabled = false;
+                errorMessage.textContent = "AI 모델을 불러오지 못했습니다. 아래 [키보드 모드로 테스트] 버튼을 눌러 즉시 플레이하실 수 있습니다.";
+                errorBox.classList.remove("hidden");
             }
         }
 
-        function showError(msg) {
-            errorMessage.textContent = msg;
-            errorBox.classList.remove("hidden");
-        }
-
-        // ==========================================
-        // 5. 웹캠 활성화 및 권한 처리
-        // ==========================================
         async function setupWebcam() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                showError("이 브라우저는 웹캠(getUserMedia)을 지원하지 않습니다. 최신 Chrome, Edge 또는 Safari를 사용해 주세요.");
+                errorMessage.textContent = "브라우저가 웹캠을 지원하지 않습니다. 키보드 모드로 플레이해 주세요.";
+                errorBox.classList.remove("hidden");
                 return false;
             }
-
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: "user",
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    },
+                    video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
                     audio: false
                 });
                 video.srcObject = stream;
-                await new Promise((resolve) => {
-                    video.onloadedmetadata = () => {
-                        video.play();
-                        resolve();
-                    };
+                await new Promise(resolve => {
+                    video.onloadedmetadata = () => { video.play(); resolve(); };
                 });
                 isCameraReady = true;
                 errorBox.classList.add("hidden");
                 return true;
             } catch (err) {
-                console.error("웹캠 접근 오류:", err);
-                if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-                    showError("카메라 권한이 거부되었습니다. 브라우저 주소창 왼쪽의 자물쇠/카메라 아이콘에서 카메라 권한을 '허용'으로 변경한 뒤 다시 시도해 주세요.");
-                } else if (err.name === "NotFoundError") {
-                    showError("연결된 웹캠을 찾을 수 없습니다. 카메라 장치가 연결되어 있는지 확인해 주세요.");
-                } else {
-                    showError(`카메라를 시작할 수 없습니다: ${err.message}`);
-                }
+                errorMessage.textContent = "카메라 권한이 거부되었거나 장치가 없습니다. 키보드 모드(단축키 1~5, Space)로 바로 플레이할 수 있습니다.";
+                errorBox.classList.remove("hidden");
                 return false;
             }
         }
 
         // ==========================================
-        // 6. 게임 오브젝트 클래스 (과일, 반쪽 과일, 파티클, 텍스트)
+        // 5. 손 제스처(인 맺기) & 얼굴(입 벌리기) 판정 엔진
         // ==========================================
-        class FruitEntity {
-            constructor(isBomb = false) {
-                this.isBomb = isBomb;
-                const type = FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
-                this.emoji = isBomb ? "💣" : type.emoji;
-                this.color = isBomb ? "#ef4444" : type.color;
-                this.innerColor = isBomb ? "#fbbf24" : type.innerColor;
-                this.radius = isBomb ? 42 : type.radius;
-                this.score = isBomb ? 0 : type.score;
-
-                // 화면 하단 좌우 여백 안쪽에서 스폰
-                const margin = Math.min(120, canvas.width * 0.15);
-                this.x = margin + Math.random() * (canvas.width - margin * 2);
-                this.y = canvas.height + this.radius + 10;
-
-                // 화면 중앙을 향해 포물선을 그리도록 X 속도 설정
-                const centerX = canvas.width / 2;
-                const dirToCenter = (centerX - this.x) / (canvas.width / 2);
-                this.vx = dirToCenter * (120 + Math.random() * 160) + (Math.random() - 0.5) * 90;
-
-                // 화면 높이의 65% ~ 88% 지점까지 솟아오르도록 초기 Y 속도 계산
-                const targetPeakY = canvas.height * (0.14 + Math.random() * 0.22);
-                const travelHeight = this.y - targetPeakY;
-                this.gravity = 980; // 중력 가속도 (px/s^2)
-                this.vy = -Math.sqrt(2 * this.gravity * travelHeight);
-
-                this.rotation = Math.random() * Math.PI * 2;
-                this.rotationSpeed = (Math.random() - 0.5) * 5;
-                this.sliced = false;
-                this.hasEnteredScreen = false;
-            }
-
-            update(dt) {
-                this.x += this.vx * dt;
-                this.y += this.vy * dt;
-                this.vy += this.gravity * dt;
-                this.rotation += this.rotationSpeed * dt;
-
-                if (this.y < canvas.height - this.radius) {
-                    this.hasEnteredScreen = true;
-                }
-            }
-
-            draw(ctx) {
-                ctx.save();
-                ctx.translate(this.x, this.y);
-                ctx.rotate(this.rotation);
-
-                // 폭탄일 경우 위험을 알리는 붉은 펄스 오라 연출
-                if (this.isBomb) {
-                    const pulse = 1 + Math.sin(performance.now() * 0.015) * 0.15;
-                    const grad = ctx.createRadialGradient(0, 0, this.radius * 0.3, 0, 0, this.radius * 1.45 * pulse);
-                    grad.addColorStop(0, "rgba(239, 68, 68, 0.55)");
-                    grad.addColorStop(1, "rgba(239, 68, 68, 0)");
-                    ctx.fillStyle = grad;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, this.radius * 1.45 * pulse, 0, Math.PI * 2);
-                    ctx.fill();
-                } else {
-                    // 과일 은은한 외곽 글로우
-                    ctx.shadowColor = this.color;
-                    ctx.shadowBlur = 18;
-                }
-
-                ctx.font = `${this.radius * 1.85}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText(this.emoji, 0, 4);
-                ctx.restore();
-            }
+        function dist2D(a, b) {
+            return Math.hypot(a.x - b.x, a.y - b.y);
         }
 
-        // 반으로 갈라진 과일 조각 연출
-        class SlicedHalf {
-            constructor(fruit, side, sliceAngle) {
-                this.emoji = fruit.emoji;
-                this.color = fruit.color;
-                this.radius = fruit.radius;
-                this.x = fruit.x;
-                this.y = fruit.y;
-                this.side = side; // -1 (왼쪽/위쪽 조각), 1 (오른쪽/아래쪽 조각)
-                this.sliceAngle = sliceAngle;
-                this.rotation = fruit.rotation;
-                this.rotationSpeed = side * (3 + Math.random() * 3);
-
-                // 베인 각도에 수직 방향으로 갈라지며 떨어짐
-                const perpAngle = sliceAngle + (Math.PI / 2) * side;
-                const splitSpeed = 130 + Math.random() * 80;
-                this.vx = fruit.vx * 0.5 + Math.cos(perpAngle) * splitSpeed;
-                this.vy = fruit.vy * 0.4 + Math.sin(perpAngle) * splitSpeed - 60;
-                this.gravity = 1100;
-                this.alpha = 1.0;
-            }
-
-            update(dt) {
-                this.x += this.vx * dt;
-                this.y += this.vy * dt;
-                this.vy += this.gravity * dt;
-                this.rotation += this.rotationSpeed * dt;
-                this.alpha -= dt * 0.75;
-            }
-
-            draw(ctx) {
-                if (this.alpha <= 0) return;
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, this.alpha);
-                ctx.translate(this.x, this.y);
-                ctx.rotate(this.rotation);
-
-                // 클리핑 영역을 반원(직사각형 절반)으로 설정해 반으로 갈라진 효과 구현
-                ctx.beginPath();
-                if (this.side === -1) {
-                    ctx.rect(-this.radius * 1.5, -this.radius * 1.5, this.radius * 1.5, this.radius * 3);
-                } else {
-                    ctx.rect(0, -this.radius * 1.5, this.radius * 1.5, this.radius * 3);
-                }
-                ctx.clip();
-
-                ctx.font = `${this.radius * 1.85}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText(this.emoji, 0, 4);
-
-                // 단면 하이라이트 선
-                ctx.strokeStyle = "#ffffff";
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(0, -this.radius * 0.85);
-                ctx.lineTo(0, this.radius * 0.85);
-                ctx.stroke();
-
-                ctx.restore();
-            }
+        // 손가락이 펴져 있는지 판별 (끝 마디가 중간 관절보다 손목에서 멀리 있는지)
+        function getFingerStates(lm) {
+            const wrist = lm[0];
+            return {
+                thumb: dist2D(lm[4], lm[17]) > dist2D(lm[3], lm[17]) * 1.15,
+                index: dist2D(lm[8], wrist) > dist2D(lm[6], wrist) * 1.12,
+                middle: dist2D(lm[12], wrist) > dist2D(lm[10], wrist) * 1.12,
+                ring: dist2D(lm[16], wrist) > dist2D(lm[14], wrist) * 1.12,
+                pinky: dist2D(lm[20], wrist) > dist2D(lm[18], wrist) * 1.12
+            };
         }
 
-        // 과즙 및 폭발 파티클
-        class Particle {
-            constructor(x, y, color, speedScale = 1) {
-                this.x = x;
-                this.y = y;
-                this.color = color;
-                const angle = Math.random() * Math.PI * 2;
-                const speed = (80 + Math.random() * 320) * speedScale;
-                this.vx = Math.cos(angle) * speed;
-                this.vy = Math.sin(angle) * speed;
-                this.size = 4 + Math.random() * 7;
-                this.gravity = 650;
-                this.life = 1.0;
-                this.decay = 1.3 + Math.random() * 0.9;
+        function analyzeVision(now) {
+            if (!isCameraReady || !handLandmarker || !faceLandmarker || video.readyState < 2) return;
+            if (video.currentTime === lastVideoTime) return;
+            lastVideoTime = video.currentTime;
+
+            const handRes = handLandmarker.detectForVideo(video, now);
+            const faceRes = faceLandmarker.detectForVideo(video, now);
+
+            // 1) 얼굴 추적: 입 좌표, 입 벌리기(jawOpen), 고개 좌우 기울기(Head Roll) 추출
+            if (faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0) {
+                const face = faceRes.faceLandmarks[0];
+                const upperLip = face[13];
+                const lowerLip = face[14];
+                game.mouthPos = {
+                    x: (1 - (upperLip.x + lowerLip.x) * 0.5) * canvas.width,
+                    y: ((upperLip.y + lowerLip.y) * 0.5) * canvas.height
+                };
+
+                // 양쪽 눈 바깥쪽 랜드마크(33: 왼쪽 눈, 263: 오른쪽 눈)로 고개 기울기 각도 계산
+                const leftEye = face[33];
+                const rightEye = face[263];
+                const dx = (1 - rightEye.x) - (1 - leftEye.x);
+                const dy = rightEye.y - leftEye.y;
+                game.headRollAngle = Math.atan2(dy, dx); // 약 ±0.26 rad (15도) 이상이면 기울임 판정
             }
 
-            update(dt) {
-                this.x += this.vx * dt;
-                this.y += this.vy * dt;
-                this.vy += this.gravity * dt;
-                this.life -= this.decay * dt;
-            }
-
-            draw(ctx) {
-                if (this.life <= 0) return;
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, this.life);
-                ctx.fillStyle = this.color;
-                ctx.shadowColor = this.color;
-                ctx.shadowBlur = 10;
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size * this.life, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-        }
-
-        // 점수 및 콤보 팝업 텍스트
-        class FloatingText {
-            constructor(x, y, text, color = "#ffffff", scale = 1) {
-                this.x = x;
-                this.y = y;
-                this.text = text;
-                this.color = color;
-                this.scale = scale;
-                this.vy = -90;
-                this.life = 1.0;
-            }
-
-            update(dt) {
-                this.y += this.vy * dt;
-                this.vy *= 0.95;
-                this.life -= dt * 1.15;
-            }
-
-            draw(ctx) {
-                if (this.life <= 0) return;
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, this.life);
-                ctx.translate(this.x, this.y);
-                ctx.scale(this.scale, this.scale);
-                ctx.font = '800 28px "Inter", sans-serif';
-                ctx.textAlign = "center";
-                ctx.fillStyle = this.color;
-                ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
-                ctx.lineWidth = 5;
-                ctx.strokeText(this.text, 0, 0);
-                ctx.fillText(this.text, 0, 0);
-                ctx.restore();
-            }
-        }
-
-        // ==========================================
-        // 7. 선분과 원의 충돌 판정 (빠른 휘두르기 누락 방지)
-        // ==========================================
-        function lineCircleIntersect(x1, y1, x2, y2, cx, cy, r) {
-            const dx = x2 - x1;
-            const dy = y2 - y1;
-            const lenSq = dx * dx + dy * dy;
-            if (lenSq === 0) {
-                return Math.hypot(cx - x1, cy - y1) <= r;
-            }
-            let t = ((cx - x1) * dx + (cy - y1) * dy) / lenSq;
-            t = Math.max(0, Math.min(1, t));
-            const closestX = x1 + t * dx;
-            const closestY = y1 + t * dy;
-            const dist = Math.hypot(cx - closestX, cy - closestY);
-            return dist <= r;
-        }
-
-        // ==========================================
-        // 8. 손 추적 및 이동 평균(Smoothing) 필터 처리
-        // ==========================================
-        let lastSwooshSoundTime = 0;
-
-        function processHandTracking(now, dt) {
-            if (!handLandmarker || !isCameraReady || video.readyState < 2) return;
-
-            if (video.currentTime !== lastVideoTime) {
-                lastVideoTime = video.currentTime;
-                const results = handLandmarker.detectForVideo(video, now);
-
-                if (results.landmarks && results.landmarks.length > 0) {
-                    const landmarks = results.landmarks[0];
-                    const indexTip = landmarks[8]; // 8번: 검지 손가락 끝
-
-                    // 웹캠이 좌우 반전(거울 모드)되어 렌더링되므로 X 좌표를 (1 - x)로 반전 매핑
-                    const targetX = (1 - indexTip.x) * canvas.width;
-                    const targetY = indexTip.y * canvas.height;
-
-                    if (!pointer.active) {
-                        pointer.active = true;
-                        pointer.smoothX = targetX;
-                        pointer.smoothY = targetY;
-                        pointer.prevX = targetX;
-                        pointer.prevY = targetY;
-                        updateHandStatusUI(true);
-                    } else {
-                        pointer.prevX = pointer.smoothX;
-                        pointer.prevY = pointer.smoothY;
-
-                        // 지수 이동 평균(EMA Smoothing) 필터 적용으로 손 떨림 보정
-                        const smoothingFactor = 0.55;
-                        pointer.smoothX += (targetX - pointer.smoothX) * smoothingFactor;
-                        pointer.smoothY += (targetY - pointer.smoothY) * smoothingFactor;
-                    }
-
-                    // 이동 속도(px/sec) 계산
-                    const dist = Math.hypot(pointer.smoothX - pointer.prevX, pointer.smoothY - pointer.prevY);
-                    pointer.speed = dt > 0 ? dist / dt : 0;
-
-                    // 일정 속도(550 px/s) 이상으로 움직일 때만 '베기(Slice)' 활성화
-                    const SLICE_SPEED_THRESHOLD = 550;
-                    const wasSlicing = pointer.isSlicing;
-                    pointer.isSlicing = pointer.speed >= SLICE_SPEED_THRESHOLD;
-
-                    // 빠르게 휘두르기 시작할 때 바람 가르는 효과음 재생
-                    if (pointer.isSlicing && !wasSlicing && now - lastSwooshSoundTime > 260) {
-                        sfx.playSwoosh();
-                        lastSwooshSoundTime = now;
-                    }
-
-                    // 칼날 궤적(Trail) 포인트 추가
-                    pointer.trail.push({
-                        x: pointer.smoothX,
-                        y: pointer.smoothY,
-                        time: now,
-                        isSlicing: pointer.isSlicing
-                    });
-                } else {
-                    if (pointer.active) {
-                        pointer.active = false;
-                        pointer.isSlicing = false;
-                        pointer.speed = 0;
-                        updateHandStatusUI(false);
-                    }
-                }
-            }
-
-            // 오래된 궤적(180ms 초과) 제거
-            const TRAIL_DURATION = 180;
-            pointer.trail = pointer.trail.filter(pt => now - pt.time <= TRAIL_DURATION);
-        }
-
-        function updateHandStatusUI(detected) {
-            if (detected) {
-                handStatusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
-                handStatusText.textContent = "검지 인식 완료! 휘둘러서 베기";
-                handStatusText.className = "text-emerald-300";
+            if (faceRes.faceBlendshapes && faceRes.faceBlendshapes.length > 0) {
+                const categories = faceRes.faceBlendshapes[0].categories;
+                const jawCat = categories.find(c => c.categoryName === "jawOpen");
+                game.jawOpenScore = jawCat ? jawCat.score : 0;
             } else {
-                handStatusDot.className = "w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse";
-                handStatusText.textContent = "손을 카메라에 보여주세요";
-                handStatusText.className = "text-slate-200";
+                game.jawOpenScore = 0;
             }
-        }
 
-        // ==========================================
-        // 9. 게임 로직 업데이트 (스폰, 충돌, 콤보, 목숨)
-        // ==========================================
-        function spawnWave(now) {
-            // 점수에 따라 난이도 점진적 상승
-            gameState.difficultyMultiplier = 1 + Math.min(gameState.score / 500, 1.5);
-            const currentInterval = Math.max(750, gameState.spawnInterval / gameState.difficultyMultiplier);
-
-            if (now - gameState.lastSpawnTime >= currentInterval) {
-                gameState.lastSpawnTime = now;
-
-                // 한 웨이브당 1 ~ 4개의 과일/폭탄 동시 스폰
-                const count = Math.min(4, 1 + Math.floor(Math.random() * (1.5 + gameState.difficultyMultiplier * 0.8)));
-                for (let i = 0; i < count; i++) {
-                    // 점수가 30점 이상일 때부터 약 22% 확률로 폭탄 등장
-                    const isBomb = gameState.score >= 30 && Math.random() < 0.22;
-                    setTimeout(() => {
-                        if (gameState.isRunning) {
-                            fruits.push(new FruitEntity(isBomb));
-                        }
-                    }, i * 140);
-                }
-            }
-        }
-
-        function triggerDamageEffect(isBomb = false) {
-            flashOverlay.classList.remove("damage-flash");
-            void flashOverlay.offsetWidth; // Reflow 트리거
-            flashOverlay.classList.add("damage-flash");
-
-            if (isBomb) {
-                gameState.shakeTime = 0.45;
-                gameState.shakeIntensity = 18;
-            }
-        }
-
-        function loseLife(isBomb = false) {
-            if (!gameState.isRunning) return;
-            gameState.lives = Math.max(0, gameState.lives - 1);
-            updateLivesUI();
-            triggerDamageEffect(isBomb);
-
-            if (gameState.lives <= 0) {
-                endGame();
-            }
-        }
-
-        function updateLivesUI() {
-            const hearts = livesContainer.querySelectorAll(".heart-icon");
-            hearts.forEach((heart, idx) => {
-                if (idx < gameState.lives) {
-                    heart.textContent = "❤️";
-                    heart.classList.remove("opacity-25", "scale-75", "grayscale");
-                } else {
-                    heart.textContent = "🖤";
-                    heart.classList.add("opacity-25", "scale-75");
-                }
+            // 2) 양손 추적 및 5대 인술 제스처 판정
+            const hands = handRes.landmarks || [];
+            game.detectedHands = hands.map(lm => {
+                // 화면 픽셀 좌표로 변환된 주요 포인트 저장
+                return {
+                    raw: lm,
+                    wrist: { x: (1 - lm[0].x) * canvas.width, y: lm[0].y * canvas.height },
+                    palm: { x: (1 - lm[9].x) * canvas.width, y: lm[9].y * canvas.height },
+                    indexTip: { x: (1 - lm[8].x) * canvas.width, y: lm[8].y * canvas.height },
+                    middleTip: { x: (1 - lm[12].x) * canvas.width, y: lm[12].y * canvas.height },
+                    thumbTip: { x: (1 - lm[4].x) * canvas.width, y: lm[4].y * canvas.height },
+                    fingers: getFingerStates(lm)
+                };
             });
-        }
 
-        function addScore(points, x, y, color = "#38bdf8") {
-            gameState.score += points;
-            scoreDisplay.textContent = gameState.score;
+            // 신뢰도 점수 초기화
+            const scores = { chakra: 0, fireball: 0, rasengan: 0, chidori: 0, clones: 0 };
+            game.isGuarding = false;
 
-            if (gameState.score > gameState.highScore) {
-                gameState.highScore = gameState.score;
-                hudHighScore.textContent = gameState.highScore;
-                localStorage.setItem("airFruitNinja_highScore", String(gameState.highScore));
+            if (game.detectedHands.length === 2) {
+                const h1 = game.detectedHands[0];
+                const h2 = game.detectedHands[1];
+
+                const wristDist = dist2D(h1.raw[0], h2.raw[0]);
+                const palmDist = dist2D(h1.raw[9], h2.raw[9]);
+                const indexDist = dist2D(h1.raw[8], h2.raw[8]);
+                const thumbDist = dist2D(h1.raw[4], h2.raw[4]);
+
+                // [그림자 분신술]: 양손 검지와 중지가 모두 펴져 있고 서로 교차/근접함
+                const h1Two = h1.fingers.index && h1.fingers.middle && !h1.fingers.ring;
+                const h2Two = h2.fingers.index && h2.fingers.middle && !h2.fingers.ring;
+                if (h1Two && h2Two && indexDist < 0.16) {
+                    scores.clones = 1.0;
+                }
+
+                // [화둔·호화구의 술 인(Seal)]: 양손 검지 끝과 엄지 끝이 서로 맞닿아 삼각형을 이룸
+                if (indexDist < 0.14 && thumbDist < 0.16 && palmDist > 0.08) {
+                    scores.fireball = 1.0;
+                }
+
+                // [차크라 충전]: 양손 손바닥/손목을 합장하듯 모음
+                if (palmDist < 0.15 && wristDist < 0.18 && scores.fireball < 0.5 && scores.clones < 0.5) {
+                    scores.chakra = 1.0;
+                }
+
+                // [방어 태세]: 양손 손목을 얼굴/가슴 앞에서 교차(X자)
+                if (wristDist < 0.14 && palmDist > 0.18) {
+                    game.isGuarding = true;
+                }
             }
 
-            floatingTexts.push(new FloatingText(x, y, `+${points}`, color, 1.0));
-        }
+            // 한 손 제스처 판정 (주먹, 손바닥 펴기, 치도리 2손가락)
+            for (const h of game.detectedHands) {
+                const f = h.fingers;
+                const extendedCount = [f.index, f.middle, f.ring, f.pinky].filter(Boolean).length;
 
-        function updateGame(now, dt) {
-            if (!gameState.isRunning) return;
-
-            // 화면 흔들림 타이머 감소
-            if (gameState.shakeTime > 0) {
-                gameState.shakeTime = Math.max(0, gameState.shakeTime - dt);
+                // 주먹 쥐기 -> 차크라 충전
+                if (extendedCount === 0 && scores.fireball === 0 && scores.clones === 0) {
+                    scores.chakra = Math.max(scores.chakra, 0.95);
+                }
+                // 손바닥 활짝 펴기 -> 나선환
+                else if (extendedCount >= 4 && f.thumb && scores.chakra === 0) {
+                    scores.rasengan = Math.max(scores.rasengan, 0.95);
+                    game.rasenganHandPos = h.palm;
+                }
+                // 검지 + 중지만 펴기 -> 치도리
+                else if (f.index && f.middle && !f.ring && !f.pinky && scores.clones === 0) {
+                    scores.chidori = Math.max(scores.chidori, 0.95);
+                    game.chidoriHandPos = {
+                        x: (h.indexTip.x + h.middleTip.x) * 0.5,
+                        y: (h.indexTip.y + h.middleTip.y) * 0.5
+                    };
+                }
             }
 
-            // 과일 웨이브 스폰
-            spawnWave(now);
+            // UI 신뢰도 게이지 업데이트 및 가장 높은 제스처 선택
+            let bestGesture = null;
+            let bestScore = 0.5;
+            for (const key of Object.keys(scores)) {
+                confBars[key].style.width = `${Math.round(scores[key] * 100)}%`;
+                if (scores[key] > bestScore) {
+                    bestScore = scores[key];
+                    bestGesture = key;
+                }
+            }
+            game.activeGesture = bestGesture;
+        }
 
-            // 과일 업데이트 및 베기 판정
-            for (let i = fruits.length - 1; i >= 0; i--) {
-                const f = fruits[i];
-                f.update(dt);
+        // ==========================================
+        // 6. 인술 발동 및 전투 로직
+        // ==========================================
+        function triggerDamageFlash() {
+            flashOverlay.classList.remove("flash-red");
+            void flashOverlay.offsetWidth;
+            flashOverlay.classList.add("flash-red");
+        }
 
-                // 베기 판정: 검지가 활성화되어 있고 일정 속도 이상으로 움직일 때
-                if (!f.sliced && pointer.active && pointer.isSlicing) {
-                    const hit = lineCircleIntersect(
-                        pointer.prevX, pointer.prevY,
-                        pointer.smoothX, pointer.smoothY,
-                        f.x, f.y, f.radius * 1.15
+        function addScreenShake(time, mag) {
+            game.shakeTime = time;
+            game.shakeMag = mag;
+        }
+
+        function spawnParticles(x, y, color, count = 18, speedScale = 1) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (60 + Math.random() * 260) * speedScale;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 3 + Math.random() * 6,
+                    color,
+                    life: 1.0,
+                    decay: 1.2 + Math.random() * 0.9
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = "#ffffff", scale = 1) {
+            floatingTexts.push({ x, y, text, color, scale, vy: -75, life: 1.0 });
+        }
+
+        // 1) 화둔 · 호화구의 술 발사
+        function castFireball() {
+            const COST = 42;
+            if (game.chakra < COST || game.jutsuCooldown > 0) return;
+            game.chakra -= COST;
+            game.jutsuCooldown = 0.7;
+            game.fireballCharged = false;
+
+            sfx.playFireball();
+            addScreenShake(0.35, 12);
+
+            const startX = game.mouthPos.x || canvas.width * 0.25;
+            const startY = game.mouthPos.y || canvas.height * 0.48;
+            const angle = Math.atan2(enemy.y - startY, enemy.x - startX);
+            const speed = 820;
+
+            projectiles.push({
+                x: startX,
+                y: startY,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                radius: 54,
+                type: "fireball",
+                fromPlayer: true,
+                damage: 62,
+                color: "#f97316",
+                rotation: angle
+            });
+
+            spawnParticles(startX, startY, "#fb923c", 28, 1.2);
+            addFloatingText(startX, startY - 40, "🔥 화둔 · 호화구의 술!", "#fb923c", 1.15);
+        }
+
+        // 2) 나선환 발사
+        function castRasengan(originPos) {
+            const COST = 38;
+            if (game.chakra < COST || game.jutsuCooldown > 0) return;
+            game.chakra -= COST;
+            game.jutsuCooldown = 0.65;
+            game.rasenganCharge = 0;
+
+            sfx.playRasengan();
+            const startX = originPos ? originPos.x : canvas.width * 0.28;
+            const startY = originPos ? originPos.y : canvas.height * 0.52;
+            const angle = Math.atan2(enemy.y - startY, enemy.x - startX);
+            const speed = 900;
+
+            projectiles.push({
+                x: startX,
+                y: startY,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                radius: 44,
+                type: "rasengan",
+                fromPlayer: true,
+                damage: 54,
+                color: "#38bdf8",
+                rotation: 0
+            });
+
+            addFloatingText(startX, startY - 40, "🌀 나선환!", "#38bdf8", 1.1);
+        }
+
+        // 3) 치도리 돌진 타격 (방어막 즉시 파훼!)
+        function castChidori(originPos) {
+            const COST = 48;
+            if (game.chakra < COST || game.jutsuCooldown > 0) return;
+            game.chakra -= COST;
+            game.jutsuCooldown = 0.8;
+            game.chidoriCharge = 0;
+
+            sfx.playChidori();
+            addScreenShake(0.4, 16);
+
+            const startX = originPos ? originPos.x : canvas.width * 0.28;
+            const startY = originPos ? originPos.y : canvas.height * 0.52;
+
+            lightningBolts.push({
+                x1: startX, y1: startY,
+                x2: enemy.x, y2: enemy.y,
+                life: 0.45
+            });
+
+            // 방어막이 활성화되어 있으면 즉시 파괴!
+            if (enemy.shieldHp > 0) {
+                enemy.shieldHp = 0;
+                sfx.playShieldBreak();
+                shieldBadge.classList.add("hidden");
+                spawnParticles(enemy.x, enemy.y, "#38bdf8", 45, 1.6);
+                addFloatingText(enemy.x, enemy.y - 105, "💥 SHIELD BREAK! 방어막 파훼!", "#38bdf8", 1.3);
+            }
+
+            damageEnemy(74, "⚡ 치도리!", "#818cf8", "chidori");
+            spawnParticles(enemy.x, enemy.y, "#60a5fa", 35, 1.4);
+        }
+
+        // 4) 그림자 분신술 소환 (QTE 긴급 회피도 겸함)
+        function castShadowClones() {
+            const COST = 50;
+            if (game.chakra < COST || game.clonesActiveTime > 0 || game.jutsuCooldown > 0) return;
+            game.chakra -= COST;
+            game.jutsuCooldown = 0.65;
+            game.clonesActiveTime = 6.5;
+            game.cloneFireTimer = 0.2;
+
+            if (enemy.qteActive && !enemy.qteDodged) {
+                enemy.qteDodged = true;
+                sfx.playDodge();
+                addFloatingText(canvas.width * 0.3, canvas.height * 0.4, "👥 분신 바꿔치기 회피 성공!", "#fbbf24", 1.25);
+            }
+
+            sfx.playPoof();
+            const px = canvas.width * 0.24;
+            const py = canvas.height * 0.55;
+            spawnParticles(px - 60, py - 80, "#e2e8f0", 24, 0.9);
+            spawnParticles(px + 60, py + 80, "#e2e8f0", 24, 0.9);
+            addFloatingText(px, py - 90, "👥 다중 그림자 분신술!", "#fbbf24", 1.15);
+        }
+
+        function triggerHeadDodge(dir) {
+            if (game.dodgeCooldown > 0) return;
+            game.dodgeCooldown = 0.9;
+            game.dodgeOffsetX = dir * 90;
+            sfx.playDodge();
+
+            if (enemy.qteActive && !enemy.qteDodged) {
+                enemy.qteDodged = true;
+                game.score += 150;
+                addFloatingText(canvas.width * 0.26, canvas.height * 0.42, "⚡ 순신술 회피 성공! +150", "#34d399", 1.3);
+            } else {
+                addFloatingText(canvas.width * 0.26, canvas.height * 0.45, "💨 순신 스텝!", "#94a3b8", 0.95);
+            }
+        }
+
+        function damageEnemy(amount, label = "", color = "#38bdf8", jutsuType = "normal") {
+            // 방어막이 살아있으면 치도리 외 공격은 데미지 85% 반감
+            if (enemy.shieldHp > 0 && jutsuType !== "chidori") {
+                const blockedDmg = Math.max(3, Math.floor(amount * 0.15));
+                enemy.hp = Math.max(0, enemy.hp - blockedDmg);
+                addFloatingText(enemy.x, enemy.y - 50, `🛡️ 방어막 흡수! (-${blockedDmg}) 치도리로 파괴하세요!`, "#38bdf8", 1.0);
+                if (enemy.hp <= 0) handleWaveClear();
+                return;
+            }
+
+            // 속성 약점 일치 시 2.5배 치명타!
+            const isWeaknessHit = enemy.weakness && enemy.weakness.id === jutsuType;
+            const finalDamage = isWeaknessHit ? Math.round(amount * 2.5) : amount;
+
+            enemy.hp = Math.max(0, enemy.hp - finalDamage);
+            enemy.hitFlash = 0.22;
+            game.combo++;
+            const bonus = Math.floor(finalDamage * (1 + game.combo * 0.1));
+            game.score += bonus;
+
+            if (game.score > game.highScore) {
+                game.highScore = game.score;
+                localStorage.setItem("narutoHardcore_highScore", String(game.highScore));
+            }
+
+            if (label) {
+                addFloatingText(enemy.x, enemy.y - 80, label, color, 1.15);
+            }
+            if (isWeaknessHit) {
+                addScreenShake(0.35, 14);
+                addFloatingText(enemy.x, enemy.y - 42, `💥 약점 치명타! -${finalDamage}`, "#facc15", 1.45);
+                rotateEnemyWeakness();
+            } else {
+                addFloatingText(enemy.x + (Math.random() - 0.5) * 40, enemy.y - 35, `-${finalDamage}`, "#f87171", 1.25);
+            }
+
+            if (enemy.hp <= 0) {
+                handleWaveClear();
+            }
+        }
+
+        function rotateEnemyWeakness() {
+            const others = WEAKNESS_TYPES.filter(w => w.id !== enemy.weakness.id);
+            enemy.weakness = others[Math.floor(Math.random() * others.length)];
+            enemy.weaknessTimer = 8.5;
+            updateWeaknessUI();
+        }
+
+        function updateWeaknessUI() {
+            weaknessBadge.textContent = `🎯 약점: ${enemy.weakness.label}`;
+            weaknessBadge.className = `px-2 py-0.5 rounded border font-extrabold ${enemy.weakness.color}`;
+        }
+
+        function handleWaveClear() {
+            sfx.playExplosion();
+            addScreenShake(0.6, 20);
+            spawnParticles(enemy.x, enemy.y, "#facc15", 55, 1.7);
+
+            if (game.waveIndex + 1 < WAVES.length) {
+                game.waveIndex++;
+                const nextWave = WAVES[game.waveIndex];
+                enemy.maxHp = nextWave.maxHp;
+                enemy.hp = nextWave.maxHp;
+                enemy.attackTimer = 2.0;
+                enemy.shieldHp = 0;
+                enemy.shieldTimer = nextWave.shieldCooldown;
+                enemy.qteActive = false;
+                enemy.qteCooldown = 9.0;
+                qteOverlay.classList.add("hidden");
+                shieldBadge.classList.add("hidden");
+                rotateEnemyWeakness();
+
+                game.playerHp = Math.min(game.playerMaxHp, game.playerHp + 25);
+                game.chakra = Math.min(game.maxChakra, game.chakra + 35);
+                addFloatingText(canvas.width * 0.5, canvas.height * 0.35, `☁️ ${nextWave.name} 난입!`, "#fbbf24", 1.3);
+            } else {
+                endGame(true);
+            }
+        }
+
+        // ==========================================
+        // 7. 프레임 업데이트 루프
+        // ==========================================
+        let chakraSoundTimer = 0;
+
+        function updateGame(dt) {
+            if (!game.running) return;
+
+            if (game.shakeTime > 0) game.shakeTime = Math.max(0, game.shakeTime - dt);
+            if (game.jutsuCooldown > 0) game.jutsuCooldown = Math.max(0, game.jutsuCooldown - dt);
+            if (game.dodgeCooldown > 0) game.dodgeCooldown = Math.max(0, game.dodgeCooldown - dt);
+            if (Math.abs(game.dodgeOffsetX) > 0.5) game.dodgeOffsetX *= 0.88;
+            if (enemy.hitFlash > 0) enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
+
+            // 하드코어: 자연 차크라 회복 속도가 느리므로 주먹/합장 충전이 필수!
+            game.chakra = Math.min(game.maxChakra, game.chakra + 1.8 * dt);
+
+            // 웹캠 고개 좌우 기울기(Head Roll ±15도 이상) 감지 시 회피 트리거
+            if (isCameraReady && Math.abs(game.headRollAngle) > 0.26) {
+                triggerHeadDodge(game.headRollAngle > 0 ? 1 : -1);
+            }
+
+            // 인술 카드 하이라이트 초기화
+            Object.values(cards).forEach(c => c.classList.remove("active", "fire-ready"));
+
+            const g = game.activeGesture;
+            if (g && cards[g]) {
+                cards[g].classList.add("active");
+            }
+
+            // 1. 차크라 충전 제스처
+            if (g === "chakra") {
+                game.chakra = Math.min(game.maxChakra, game.chakra + 36 * dt);
+                statusBanner.textContent = "🌀 차크라 급속 연성 중... (+초당 36 회복)";
+                chakraSoundTimer += dt;
+                if (chakraSoundTimer > 0.32) {
+                    sfx.playChakra();
+                    chakraSoundTimer = 0;
+                    const px = game.detectedHands[0]?.palm.x || canvas.width * 0.25;
+                    const py = game.detectedHands[0]?.palm.y || canvas.height * 0.55;
+                    spawnParticles(px, py, "#38bdf8", 8, 0.6);
+                }
+            }
+            // 2. 화둔 · 호화구의 술
+            else if (g === "fireball") {
+                game.fireballCharged = true;
+                game.fireballChargeTime = 2.5;
+                cards.fireball.classList.add("fire-ready");
+                statusBanner.textContent = "🔥 인 완성! 입을 크게 벌려(또는 Space) 화염구를 발사하세요!";
+            }
+
+            if (game.fireballCharged) {
+                game.fireballChargeTime -= dt;
+                cards.fireball.classList.add("fire-ready");
+                if (game.fireballChargeTime <= 0) {
+                    game.fireballCharged = false;
+                } else if (game.jawOpenScore > 0.42) {
+                    castFireball();
+                }
+            }
+
+            // 3. 나선환
+            if (g === "rasengan") {
+                game.rasenganCharge += dt;
+                statusBanner.textContent = "🌀 나선환 고밀도 압축 중...";
+                if (game.rasenganCharge >= 0.6) {
+                    castRasengan(game.rasenganHandPos);
+                }
+            } else {
+                game.rasenganCharge = Math.max(0, game.rasenganCharge - dt * 2);
+            }
+
+            // 4. 치도리
+            if (g === "chidori") {
+                game.chidoriCharge += dt;
+                statusBanner.textContent = "⚡ 치도리 방어막 관통 돌진 준비!";
+                if (game.chidoriCharge >= 0.6) {
+                    castChidori(game.chidoriHandPos);
+                }
+            } else {
+                game.chidoriCharge = Math.max(0, game.chidoriCharge - dt * 2);
+            }
+
+            // 5. 그림자 분신술
+            if (g === "clones") {
+                castShadowClones();
+            }
+
+            if (!g && !game.fireballCharged) {
+                statusBanner.textContent = game.isGuarding
+                    ? "🛡️ 방어 태세 활성! 적의 원거리 피해를 75% 경감합니다."
+                    : "주먹(1)으로 차크라를 모으고 보스의 약점과 방어막을 공략하세요!";
+            }
+
+            // 그림자 분신술 수리검 연사
+            if (game.clonesActiveTime > 0) {
+                game.clonesActiveTime -= dt;
+                game.cloneFireTimer -= dt;
+                if (game.cloneFireTimer <= 0) {
+                    game.cloneFireTimer = 0.45;
+                    sfx.playKunai();
+                    const baseX = canvas.width * 0.24;
+                    const baseY = canvas.height * 0.55;
+                    [-85, 85].forEach(offsetY => {
+                        const sx = baseX + 30;
+                        const sy = baseY + offsetY;
+                        const angle = Math.atan2(enemy.y - sy, enemy.x - sx);
+                        projectiles.push({
+                            x: sx, y: sy,
+                            vx: Math.cos(angle) * 940,
+                            vy: Math.sin(angle) * 940,
+                            radius: 18,
+                            type: "shuriken",
+                            fromPlayer: true,
+                            damage: 15,
+                            color: "#fbbf24",
+                            rotation: 0
+                        });
+                    });
+                }
+            }
+
+            // 적 보스 AI: 움직임 + 약점 로테이션 + 방어막 전개 + QTE 대기술 + 원거리 연사
+            const currentWave = WAVES[game.waveIndex];
+            enemy.movePhase += dt * 2.4 * currentWave.speed;
+            enemy.x = enemy.baseX + Math.cos(enemy.movePhase * 0.85) * 48;
+            enemy.y = enemy.baseY + Math.sin(enemy.movePhase) * (canvas.height * 0.21);
+
+            // 약점 속성 주기적 변경
+            enemy.weaknessTimer -= dt;
+            if (enemy.weaknessTimer <= 0) {
+                rotateEnemyWeakness();
+            }
+
+            // 차크라 방어막(SHIELD) 전개 타이머
+            if (enemy.shieldHp <= 0) {
+                enemy.shieldTimer -= dt;
+                if (enemy.shieldTimer <= 0) {
+                    enemy.shieldHp = 100;
+                    enemy.shieldTimer = currentWave.shieldCooldown;
+                    shieldBadge.classList.remove("hidden");
+                    sfx.playChakra();
+                    addFloatingText(enemy.x, enemy.y - 95, "🛡️ 차크라 방어막 전개! (치도리로 파괴)", "#38bdf8", 1.15);
+                }
+            }
+
+            // 긴급 QTE 필살기 패턴
+            if (!enemy.qteActive) {
+                enemy.qteCooldown -= dt;
+                if (enemy.qteCooldown <= 0) {
+                    enemy.qteActive = true;
+                    enemy.qteDodged = false;
+                    enemy.qteTimeLeft = enemy.qteMaxTime;
+                    qteOverlay.classList.remove("hidden");
+                    sfx.playChidori();
+                }
+            } else {
+                enemy.qteTimeLeft -= dt;
+                qteTimerBar.style.width = `${Math.max(0, (enemy.qteTimeLeft / enemy.qteMaxTime) * 100)}%`;
+
+                if (enemy.qteTimeLeft <= 0) {
+                    enemy.qteActive = false;
+                    enemy.qteCooldown = 11.5 - game.waveIndex * 1.0;
+                    qteOverlay.classList.add("hidden");
+
+                    if (!enemy.qteDodged) {
+                        // 회피 실패 시 대폭발 피해 (35 데미지)
+                        const lethalDmg = 35;
+                        game.playerHp = Math.max(0, game.playerHp - lethalDmg);
+                        game.combo = 0;
+                        sfx.playExplosion();
+                        triggerDamageFlash();
+                        addScreenShake(0.55, 22);
+                        addFloatingText(canvas.width * 0.28, canvas.height * 0.45, `💥 필살기 직격! -${lethalDmg}`, "#ef4444", 1.45);
+                        if (game.playerHp <= 0) {
+                            endGame(false);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // 일반 원거리 투사체 공격 (화염탄 & 암흑 표창 연사)
+            enemy.attackTimer -= dt;
+            if (enemy.attackTimer <= 0.65 && enemy.attackTimer > 0) {
+                enemy.telegraphing = true;
+                enemyActionHint.textContent = "⚠️ 경고! 적이 인술 투사체를 발사합니다!";
+            } else if (enemy.attackTimer <= 0) {
+                enemy.telegraphing = false;
+                enemy.attackTimer = currentWave.attackInterval;
+                enemyActionHint.textContent = "적 동향: 차크라를 응축하며 빈틈을 노리는 중...";
+
+                sfx.playKunai();
+                const targetX = game.mouthPos.x || canvas.width * 0.24;
+                const targetY = game.mouthPos.y || canvas.height * 0.52;
+                const baseAngle = Math.atan2(targetY - enemy.y, targetX - enemy.x);
+
+                // 웨이브 2 이상부터 2발 부채꼴 투척 확률 발생
+                const burstCount = game.waveIndex >= 1 && Math.random() < 0.45 ? 2 : 1;
+                for (let b = 0; b < burstCount; b++) {
+                    const spread = burstCount === 2 ? (b === 0 ? -0.11 : 0.11) : 0;
+                    const isFireOrb = Math.random() < 0.5;
+                    const spd = isFireOrb ? 540 : 650;
+
+                    projectiles.push({
+                        x: enemy.x - 45,
+                        y: enemy.y,
+                        vx: Math.cos(baseAngle + spread) * spd,
+                        vy: Math.sin(baseAngle + spread) * spd,
+                        radius: isFireOrb ? 32 : 22,
+                        type: isFireOrb ? "darkOrb" : "enemyShuriken",
+                        fromPlayer: false,
+                        damage: isFireOrb ? 24 : 16,
+                        color: isFireOrb ? "#ef4444" : "#f43f5e",
+                        rotation: 0
+                    });
+                }
+            }
+
+            // 투사체 업데이트 및 상호 상쇄(CLASH)/충돌 판정
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.rotation += 15 * dt;
+
+                if (p.type === "fireball" || p.type === "rasengan" || p.type === "darkOrb") {
+                    spawnParticles(p.x, p.y, p.color, 2, 0.4);
+                }
+
+                // 1) 플레이어 인술 vs 적 투사체 공중 상쇄 (CLASH!)
+                if (p.fromPlayer) {
+                    for (let j = projectiles.length - 1; j >= 0; j--) {
+                        const ep = projectiles[j];
+                        if (!ep.fromPlayer && dist2D(p, ep) < p.radius + ep.radius + 10) {
+                            sfx.playExplosion();
+                            addScreenShake(0.2, 8);
+                            spawnParticles(ep.x, ep.y, "#fde047", 24, 1.1);
+                            game.score += 100;
+                            addFloatingText(ep.x, ep.y - 25, "⚔️ 인술 상쇄 (CLASH)! +100", "#fde047", 1.15);
+                            projectiles.splice(j, 1);
+                            if (j < i) i--;
+                            if (p.type === "shuriken") {
+                                projectiles.splice(i, 1);
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!projectiles[i]) continue;
+
+                // 2) 플레이어 투사체 -> 적 명중
+                if (p.fromPlayer && dist2D(p, enemy) < p.radius + 58) {
+                    sfx.playExplosion();
+                    spawnParticles(p.x, p.y, p.color, 28, 1.2);
+                    if (p.type !== "shuriken") addScreenShake(0.25, 10);
+                    damageEnemy(p.damage, "", p.color, p.type);
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // 3) 적 투사체 -> 플레이어 피격
+                const playerHitbox = { x: canvas.width * 0.23 + game.dodgeOffsetX, y: canvas.height * 0.52 };
+                if (!p.fromPlayer && dist2D(p, playerHitbox) < p.radius + 52) {
+                    const actualDmg = game.isGuarding ? Math.ceil(p.damage * 0.25) : p.damage;
+                    game.playerHp = Math.max(0, game.playerHp - actualDmg);
+                    game.combo = 0;
+
+                    sfx.playExplosion();
+                    triggerDamageFlash();
+                    addScreenShake(0.32, 14);
+                    spawnParticles(playerHitbox.x, playerHitbox.y, "#ef4444", 22, 1.0);
+                    addFloatingText(
+                        playerHitbox.x + 30,
+                        playerHitbox.y - 40,
+                        game.isGuarding ? `🛡️ 방어! -${actualDmg}` : `피격! -${actualDmg}`,
+                        game.isGuarding ? "#38bdf8" : "#ef4444",
+                        1.15
                     );
 
-                    if (hit) {
-                        f.sliced = true;
-                        const sliceAngle = Math.atan2(pointer.smoothY - pointer.prevY, pointer.smoothX - pointer.prevX);
-
-                        if (f.isBomb) {
-                            // 폭탄을 베었을 때!
-                            sfx.playExplosion();
-                            for (let p = 0; p < 38; p++) {
-                                particles.push(new Particle(f.x, f.y, p % 2 === 0 ? "#ef4444" : "#facc15", 1.5));
-                            }
-                            floatingTexts.push(new FloatingText(f.x, f.y, "💥 BOOM!", "#ef4444", 1.3));
-                            loseLife(true);
-                        } else {
-                            // 과일을 베었을 때!
-                            // 콤보 체크 (이전 베기와 280ms 이내 연속 베기)
-                            if (now - lastSliceTimestamp <= 280) {
-                                comboCount++;
-                            } else {
-                                comboCount = 1;
-                            }
-                            lastSliceTimestamp = now;
-                            lastComboX = f.x;
-                            lastComboY = f.y;
-
-                            sfx.playSlice(comboCount);
-
-                            // 반쪽 과일 2조각 생성
-                            slicedHalves.push(new SlicedHalf(f, -1, sliceAngle));
-                            slicedHalves.push(new SlicedHalf(f, 1, sliceAngle));
-
-                            // 과즙 파티클 생성
-                            for (let p = 0; p < 22; p++) {
-                                const pColor = p % 3 === 0 ? f.innerColor : f.color;
-                                particles.push(new Particle(f.x, f.y, pColor, 1.0));
-                            }
-
-                            // 기본 점수 추가
-                            addScore(f.score, f.x, f.y, f.innerColor);
-
-                            // 3콤보 이상 달성 시 보너스 점수 및 배지 표시
-                            if (comboCount >= 3) {
-                                const bonus = comboCount * 5;
-                                addScore(bonus, f.x, f.y - 38, "#fbbf24");
-                                floatingTexts.push(new FloatingText(f.x, f.y - 72, `🔥 ${comboCount} COMBO! +${bonus}`, "#facc15", 1.15));
-                                comboText.textContent = `${comboCount} COMBO!`;
-                                comboBadge.classList.remove("hidden");
-                            }
-                        }
-
-                        fruits.splice(i, 1);
-                        continue;
+                    projectiles.splice(i, 1);
+                    if (game.playerHp <= 0) {
+                        endGame(false);
+                        return;
                     }
+                    continue;
                 }
 
-                // 화면 아래로 떨어져 놓친 경우
-                if (f.hasEnteredScreen && f.y > canvas.height + f.radius + 30) {
-                    if (!f.isBomb && !f.sliced) {
-                        sfx.playMiss();
-                        floatingTexts.push(new FloatingText(
-                            Math.max(70, Math.min(canvas.width - 70, f.x)),
-                            canvas.height - 50,
-                            "MISS! ❌",
-                            "#fb7185",
-                            0.95
-                        ));
-                        loseLife(false);
-                    }
-                    fruits.splice(i, 1);
+                if (p.x < -120 || p.x > canvas.width + 120 || p.y < -120 || p.y > canvas.height + 120) {
+                    projectiles.splice(i, 1);
                 }
             }
 
-            // 콤보 배지 자동 숨김
-            if (now - lastSliceTimestamp > 1200) {
+            // 파티클, 번개, 팝업 텍스트 업데이트
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= pt.decay * dt;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+            for (let i = lightningBolts.length - 1; i >= 0; i--) {
+                lightningBolts[i].life -= dt;
+                if (lightningBolts[i].life <= 0) lightningBolts.splice(i, 1);
+            }
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= dt * 1.1;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        function updateHUD() {
+            hpBar.style.width = `${(game.playerHp / game.playerMaxHp) * 100}%`;
+            hpText.textContent = `${Math.ceil(game.playerHp)} / ${game.playerMaxHp}`;
+            chakraBar.style.width = `${(game.chakra / game.maxChakra) * 100}%`;
+            chakraText.textContent = `${Math.floor(game.chakra)} / ${game.maxChakra}`;
+
+            waveDisplay.textContent = `WAVE ${game.waveIndex + 1}`;
+            scoreDisplay.textContent = game.score;
+
+            if (game.combo >= 2) {
+                comboBadge.textContent = `${game.combo} COMBO`;
+                comboBadge.classList.remove("hidden");
+            } else {
                 comboBadge.classList.add("hidden");
             }
 
-            // 반쪽 과일 업데이트
-            for (let i = slicedHalves.length - 1; i >= 0; i--) {
-                slicedHalves[i].update(dt);
-                if (slicedHalves[i].alpha <= 0 || slicedHalves[i].y > canvas.height + 100) {
-                    slicedHalves.splice(i, 1);
-                }
-            }
-
-            // 파티클 업데이트
-            for (let i = particles.length - 1; i >= 0; i--) {
-                particles[i].update(dt);
-                if (particles[i].life <= 0) {
-                    particles.splice(i, 1);
-                }
-            }
-
-            // 팝업 텍스트 업데이트
-            for (let i = floatingTexts.length - 1; i >= 0; i--) {
-                floatingTexts[i].update(dt);
-                if (floatingTexts[i].life <= 0) {
-                    floatingTexts.splice(i, 1);
-                }
-            }
+            const w = WAVES[game.waveIndex];
+            enemyNameEl.textContent = w.name;
+            enemyHpBar.style.width = `${(enemy.hp / enemy.maxHp) * 100}%`;
+            enemyHpText.textContent = `${Math.ceil(enemy.hp)} / ${enemy.maxHp}`;
         }
 
         // ==========================================
-        // 10. 렌더링 (웹캠 배경, 오브젝트, 네온 칼날 궤적)
+        // 8. 캔버스 렌더링 (웹캠 + 인술 이펙트 + 적 닌자)
         // ==========================================
         function render(now) {
             ctx.save();
 
-            // 폭탄 폭발 시 화면 흔들림 적용
-            if (gameState.shakeTime > 0) {
-                const mag = gameState.shakeIntensity * (gameState.shakeTime / 0.45);
-                const dx = (Math.random() - 0.5) * 2 * mag;
-                const dy = (Math.random() - 0.5) * 2 * mag;
+            // 화면 흔들림
+            if (game.shakeTime > 0) {
+                const dx = (Math.random() - 0.5) * 2 * game.shakeMag;
+                const dy = (Math.random() - 0.5) * 2 * game.shakeMag;
                 ctx.translate(dx, dy);
             }
 
-            // 1. 배경 렌더링: 웹캠 영상 좌우 반전(거울 모드) + 비율 유지(Cover)
+            // 1. 배경: 웹캠 거울 모드 또는 도장 밤하늘 배경
             if (isCameraReady && video.readyState >= 2) {
                 const vidRatio = video.videoWidth / video.videoHeight;
                 const canvasRatio = canvas.width / canvas.height;
                 let drawW, drawH, offsetX, offsetY;
-
                 if (canvasRatio > vidRatio) {
                     drawW = canvas.width;
                     drawH = canvas.width / vidRatio;
@@ -1085,190 +1503,431 @@
                     offsetX = (canvas.width - drawW) / 2;
                     offsetY = 0;
                 }
-
                 ctx.save();
                 ctx.translate(canvas.width, 0);
-                ctx.scale(-1, 1); // 거울 모드 좌우 반전
+                ctx.scale(-1, 1);
                 ctx.drawImage(video, offsetX, offsetY, drawW, drawH);
                 ctx.restore();
 
-                // 게임 오브젝트 시인성을 높이기 위한 어두운 반투명 오버레이
-                ctx.fillStyle = "rgba(9, 13, 22, 0.52)";
+                ctx.fillStyle = "rgba(7, 9, 15, 0.48)";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
             } else {
-                // 카메라 연결 전 기본 그라데이션 배경
-                const bgGrad = ctx.createRadialGradient(
-                    canvas.width / 2, canvas.height / 2, 100,
-                    canvas.width / 2, canvas.height / 2, canvas.width
-                );
-                bgGrad.addColorStop(0, "#1e293b");
-                bgGrad.addColorStop(1, "#090d16");
-                ctx.fillStyle = bgGrad;
+                const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                grad.addColorStop(0, "#0f172a");
+                grad.addColorStop(0.5, "#1e1b4b");
+                grad.addColorStop(1, "#090d16");
+                ctx.fillStyle = grad;
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
             }
 
-            // 2. 반쪽 과일 및 과즙 파티클 렌더링
-            slicedHalves.forEach(half => half.draw(ctx));
-            particles.forEach(p => p.draw(ctx));
+            // 2. 손 관절 네온 와이어프레임 & 인술 오라 시각화
+            for (const h of game.detectedHands) {
+                ctx.save();
+                ctx.strokeStyle = game.activeGesture === "fireball" ? "rgba(249, 115, 22, 0.75)" : "rgba(56, 189, 248, 0.65)";
+                ctx.lineWidth = 2.5;
+                const connections = [
+                    [0,1],[1,2],[2,3],[3,4],
+                    [0,5],[5,6],[6,7],[7,8],
+                    [0,9],[9,10],[10,11],[11,12],
+                    [0,13],[13,14],[14,15],[15,16],
+                    [0,17],[17,18],[18,19],[19,20]
+                ];
+                for (const [a, b] of connections) {
+                    ctx.beginPath();
+                    ctx.moveTo((1 - h.raw[a].x) * canvas.width, h.raw[a].y * canvas.height);
+                    ctx.lineTo((1 - h.raw[b].x) * canvas.width, h.raw[b].y * canvas.height);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
 
-            // 3. 활성 과일 및 폭탄 렌더링
-            fruits.forEach(f => f.draw(ctx));
+            // 나선환 충전 구체 렌더링
+            if (game.rasenganCharge > 0.05) {
+                const pos = game.rasenganHandPos || { x: canvas.width * 0.28, y: canvas.height * 0.52 };
+                drawRasenganOrb(pos.x, pos.y, 24 + game.rasenganCharge * 42, now);
+            }
 
-            // 4. 네온 칼날 궤적 (Blade Trail) 렌더링
-            if (pointer.trail.length > 1) {
-                for (let i = 1; i < pointer.trail.length; i++) {
-                    const p1 = pointer.trail[i - 1];
-                    const p2 = pointer.trail[i];
-                    const age = (now - p2.time) / 180; // 0(최신) ~ 1(오래됨)
-                    const lifeRatio = Math.max(0, 1 - age);
+            // 치도리 손 주변 전격 스파크 렌더링
+            if (game.chidoriCharge > 0.05) {
+                const pos = game.chidoriHandPos || { x: canvas.width * 0.28, y: canvas.height * 0.52 };
+                drawChidoriSparks(pos.x, pos.y, 45);
+            }
 
+            // 호화구의 술 충전 시 입 주변 불꽃 오라
+            if (game.fireballCharged) {
+                const mx = game.mouthPos.x || canvas.width * 0.25;
+                const my = game.mouthPos.y || canvas.height * 0.48;
+                ctx.save();
+                const grad = ctx.createRadialGradient(mx, my, 5, mx, my, 48);
+                grad.addColorStop(0, "rgba(254, 240, 138, 0.9)");
+                grad.addColorStop(0.5, "rgba(249, 115, 22, 0.6)");
+                grad.addColorStop(1, "rgba(239, 68, 68, 0)");
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(mx, my, 48, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 그림자 분신술 2명 렌더링
+            if (game.clonesActiveTime > 0) {
+                const bx = canvas.width * 0.24;
+                const by = canvas.height * 0.55;
+                [-85, 85].forEach(offsetY => {
                     ctx.save();
-                    ctx.lineCap = "round";
-                    ctx.lineJoin = "round";
+                    ctx.translate(bx, by + offsetY);
+                    ctx.shadowColor = "#38bdf8";
+                    ctx.shadowBlur = 20;
+                    ctx.font = '64px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText("🥷", 0, 0);
+                    ctx.restore();
+                });
+            }
 
-                    // 베기 속도 충족 시 화려한 시안/화이트 네온 광선, 느릴 때는 은은한 가이드 선
-                    if (p2.isSlicing) {
-                        // 외곽 네온 글로우
-                        ctx.strokeStyle = `rgba(34, 211, 238, ${lifeRatio * 0.85})`;
-                        ctx.shadowColor = "#06b6d4";
-                        ctx.shadowBlur = 22;
-                        ctx.lineWidth = lifeRatio * 18;
-                        ctx.beginPath();
-                        ctx.moveTo(p1.x, p1.y);
-                        ctx.lineTo(p2.x, p2.y);
-                        ctx.stroke();
+            // 3. 적 닌자 캐릭터 렌더링
+            if (game.running) {
+                const w = WAVES[game.waveIndex];
+                ctx.save();
+                ctx.translate(enemy.x, enemy.y);
 
-                        // 중심부 코어 화이트 빛줄기
-                        ctx.strokeStyle = `rgba(255, 255, 255, ${lifeRatio})`;
-                        ctx.shadowBlur = 0;
-                        ctx.lineWidth = lifeRatio * 6;
+                // 적 오라
+                const auraR = enemy.telegraphing ? 105 + Math.sin(now * 0.03) * 16 : 80;
+                const eGrad = ctx.createRadialGradient(0, 0, 15, 0, 0, auraR);
+                eGrad.addColorStop(0, enemy.hitFlash > 0 ? "rgba(255,255,255,0.9)" : `${w.color}77`);
+                eGrad.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.fillStyle = eGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 보스 방어막(SHIELD) 헥사곤/구체 렌더링
+                if (enemy.shieldHp > 0) {
+                    ctx.save();
+                    ctx.strokeStyle = "#38bdf8";
+                    ctx.fillStyle = "rgba(14, 165, 233, 0.22)";
+                    ctx.shadowColor = "#0284c7";
+                    ctx.shadowBlur = 24;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 88 + Math.sin(now * 0.01) * 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 보스 머리 위 약점 속성 마크 렌더링
+                if (enemy.weakness) {
+                    ctx.save();
+                    ctx.font = '800 15px "Inter", sans-serif';
+                    ctx.textAlign = "center";
+                    ctx.fillStyle = "#fde047";
+                    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+                    ctx.lineWidth = 3;
+                    const wText = `약점: ${enemy.weakness.label}`;
+                    ctx.strokeText(wText, 0, -96);
+                    ctx.fillText(wText, 0, -96);
+                    ctx.restore();
+                }
+
+                ctx.font = '108px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(w.emoji, 0, 0);
+                ctx.restore();
+            }
+
+            // 4. 투사체 렌더링 (화염구, 나선환, 수리검, 암흑 구체)
+            for (const p of projectiles) {
+                if (p.type === "fireball") {
+                    drawFireballProjectile(p, now);
+                } else if (p.type === "rasengan") {
+                    drawRasenganOrb(p.x, p.y, p.radius, now);
+                } else if (p.type === "shuriken" || p.type === "enemyShuriken") {
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rotation);
+                    ctx.fillStyle = p.fromPlayer ? "#fde047" : "#fb7185";
+                    ctx.shadowColor = p.color;
+                    ctx.shadowBlur = 14;
+                    // 십자 표창 모양 그리기
+                    for (let k = 0; k < 4; k++) {
+                        ctx.rotate(Math.PI / 2);
                         ctx.beginPath();
-                        ctx.moveTo(p1.x, p1.y);
-                        ctx.lineTo(p2.x, p2.y);
-                        ctx.stroke();
-                    } else {
-                        ctx.strokeStyle = `rgba(148, 163, 184, ${lifeRatio * 0.45})`;
-                        ctx.lineWidth = lifeRatio * 6;
-                        ctx.beginPath();
-                        ctx.moveTo(p1.x, p1.y);
-                        ctx.lineTo(p2.x, p2.y);
-                        ctx.stroke();
+                        ctx.moveTo(0, -p.radius);
+                        ctx.lineTo(6, -5);
+                        ctx.lineTo(0, 0);
+                        ctx.lineTo(-6, -5);
+                        ctx.closePath();
+                        ctx.fill();
                     }
+                    ctx.restore();
+                } else if (p.type === "darkOrb") {
+                    ctx.save();
+                    const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.radius);
+                    g.addColorStop(0, "#1e1b4b");
+                    g.addColorStop(0.6, "#9333ea");
+                    g.addColorStop(1, "rgba(147, 51, 234, 0)");
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
                     ctx.restore();
                 }
             }
 
-            // 5. 검지 끝 커서 포인트 렌더링
-            if (pointer.active) {
+            // 5. 치도리 전격 빔 렌더링
+            for (const b of lightningBolts) {
                 ctx.save();
-                ctx.beginPath();
-                ctx.arc(pointer.smoothX, pointer.smoothY, pointer.isSlicing ? 11 : 8, 0, Math.PI * 2);
-                ctx.fillStyle = pointer.isSlicing ? "#ffffff" : "rgba(34, 211, 238, 0.75)";
-                ctx.shadowColor = pointer.isSlicing ? "#22d3ee" : "#0284c7";
-                ctx.shadowBlur = pointer.isSlicing ? 25 : 10;
-                ctx.fill();
-
-                // 외곽 링
-                ctx.beginPath();
-                ctx.arc(pointer.smoothX, pointer.smoothY, pointer.isSlicing ? 18 : 13, 0, Math.PI * 2);
-                ctx.strokeStyle = pointer.isSlicing ? "rgba(34, 211, 238, 0.9)" : "rgba(255, 255, 255, 0.4)";
-                ctx.lineWidth = 2;
-                ctx.stroke();
+                ctx.globalAlpha = b.life / 0.45;
+                ctx.strokeStyle = "#38bdf8";
+                ctx.shadowColor = "#60a5fa";
+                ctx.shadowBlur = 25;
+                ctx.lineWidth = 8;
+                drawJaggedLine(b.x1, b.y1, b.x2, b.y2, 14);
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 3;
+                drawJaggedLine(b.x1, b.y1, b.x2, b.y2, 14);
                 ctx.restore();
             }
 
-            // 6. 점수 및 콤보 팝업 텍스트 렌더링
-            floatingTexts.forEach(ft => ft.draw(ctx));
+            // 6. 파티클 & 팝업 데미지 텍스트
+            for (const pt of particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            for (const ft of floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.translate(ft.x, ft.y);
+                ctx.scale(ft.scale, ft.scale);
+                ctx.font = '800 24px "Inter", sans-serif';
+                ctx.textAlign = "center";
+                ctx.strokeStyle = "rgba(0,0,0,0.85)";
+                ctx.lineWidth = 4;
+                ctx.strokeText(ft.text, 0, 0);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, 0, 0);
+                ctx.restore();
+            }
 
             ctx.restore();
         }
 
-        // ==========================================
-        // 11. 메인 애니메이션 루프 및 게임 상태 전환
-        // ==========================================
-        let previousFrameTime = performance.now();
+        // 나선환 회전 차크라 구체 헬퍼
+        function drawRasenganOrb(x, y, radius, now) {
+            ctx.save();
+            ctx.translate(x, y);
+            const grad = ctx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius);
+            grad.addColorStop(0, "#ffffff");
+            grad.addColorStop(0.45, "#38bdf8");
+            grad.addColorStop(0.85, "rgba(2, 132, 199, 0.5)");
+            grad.addColorStop(1, "rgba(2, 132, 199, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
 
-        function gameLoop(now) {
-            const dt = Math.min((now - previousFrameTime) / 1000, 0.05); // 최대 dt 제한으로 탭 전환 시 튐 방지
-            previousFrameTime = now;
-
-            processHandTracking(now, dt);
-            updateGame(now, dt);
-            render(now);
-
-            requestAnimationFrame(gameLoop);
-        }
-
-        async function startGame() {
-            sfx.init();
-            startBtn.disabled = true;
-            startBtn.textContent = "카메라 연결 중...";
-
-            if (!isCameraReady) {
-                const ok = await setupWebcam();
-                if (!ok) {
-                    startBtn.disabled = false;
-                    startBtn.textContent = "카메라 켜고 게임 시작";
-                    return;
-                }
+            // 회전하는 차크라 소용돌이 고리
+            ctx.rotate(now * 0.018);
+            ctx.strokeStyle = "rgba(224, 242, 254, 0.85)";
+            ctx.lineWidth = 2.5;
+            for (let i = 0; i < 3; i++) {
+                ctx.rotate((Math.PI * 2) / 3);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, radius * 0.78, radius * 0.32, 0, 0, Math.PI * 2);
+                ctx.stroke();
             }
-
-            resetGameData();
-            startScreen.classList.add("hidden");
-            gameOverScreen.classList.add("hidden");
-            hud.classList.remove("hidden");
-            gameState.isRunning = true;
+            ctx.restore();
         }
 
-        function resetGameData() {
-            gameState.score = 0;
-            gameState.lives = gameState.maxLives;
-            gameState.lastSpawnTime = performance.now();
-            gameState.difficultyMultiplier = 1.0;
-            gameState.shakeTime = 0;
-
-            fruits = [];
-            slicedHalves = [];
-            particles = [];
-            floatingTexts = [];
-            comboCount = 0;
-
-            scoreDisplay.textContent = "0";
-            hudHighScore.textContent = gameState.highScore;
-            comboBadge.classList.add("hidden");
-            updateLivesUI();
+        // 호화구의 술 화염구 헬퍼
+        function drawFireballProjectile(p, now) {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            const pulse = 1 + Math.sin(now * 0.04) * 0.1;
+            const r = p.radius * pulse;
+            const grad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r);
+            grad.addColorStop(0, "#fef9c3");
+            grad.addColorStop(0.4, "#f97316");
+            grad.addColorStop(0.8, "#dc2626");
+            grad.addColorStop(1, "rgba(220, 38, 38, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
         }
 
-        function endGame() {
-            gameState.isRunning = false;
-            hud.classList.add("hidden");
-            gameOverScreen.classList.remove("hidden");
-
-            finalScoreEl.textContent = gameState.score;
-            finalHighScoreEl.textContent = gameState.highScore;
-
-            if (gameState.score > 0 && gameState.score >= gameState.highScore) {
-                newRecordBanner.classList.remove("hidden");
-            } else {
-                newRecordBanner.classList.add("hidden");
+        // 치도리 스파크 & 번개 선 헬퍼
+        function drawChidoriSparks(x, y, radius) {
+            ctx.save();
+            ctx.strokeStyle = "#7dd3fc";
+            ctx.shadowColor = "#38bdf8";
+            ctx.shadowBlur = 16;
+            ctx.lineWidth = 2.5;
+            for (let i = 0; i < 6; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const ex = x + Math.cos(ang) * radius * (0.7 + Math.random() * 0.6);
+                const ey = y + Math.sin(ang) * radius * (0.7 + Math.random() * 0.6);
+                drawJaggedLine(x, y, ex, ey, 5);
             }
+            ctx.restore();
         }
 
-        // 버튼 이벤트 리스너 등록
-        startBtn.addEventListener("click", startGame);
-        restartBtn.addEventListener("click", () => {
-            sfx.init();
-            resetGameData();
-            gameOverScreen.classList.add("hidden");
-            hud.classList.remove("hidden");
-            gameState.isRunning = true;
+        function drawJaggedLine(x1, y1, x2, y2, segments) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            for (let i = 1; i < segments; i++) {
+                const t = i / segments;
+                const jx = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 26;
+                const jy = y1 + (y2 - y1) * t + (Math.random() - 0.5) * 26;
+                ctx.lineTo(jx, jy);
+            }
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+        }
+
+        // ==========================================
+        // 9. 키보드 보조 조작 (웹캠 없이도 완벽 테스트 가능)
+        // ==========================================
+        window.addEventListener("keydown", (e) => {
+            if (!game.running) return;
+            const key = e.key.toLowerCase();
+            if (key === "1") {
+                game.chakra = Math.min(game.maxChakra, game.chakra + 22);
+                sfx.playChakra();
+                spawnParticles(canvas.width * 0.25, canvas.height * 0.55, "#38bdf8", 12, 0.7);
+            } else if (key === "2") {
+                game.fireballCharged = true;
+                game.fireballChargeTime = 3.0;
+                statusBanner.textContent = "🔥 호화구의 술 인 완성! [Space] 키를 눌러 화염구를 발사하세요!";
+            } else if (e.code === "Space") {
+                e.preventDefault();
+                if (game.fireballCharged) castFireball();
+            } else if (key === "3") {
+                castRasengan({ x: canvas.width * 0.28, y: canvas.height * 0.52 });
+            } else if (key === "4") {
+                castChidori({ x: canvas.width * 0.28, y: canvas.height * 0.52 });
+            } else if (key === "5") {
+                castShadowClones();
+            } else if (e.code === "ArrowLeft") {
+                triggerHeadDodge(-1);
+            } else if (e.code === "ArrowRight") {
+                triggerHeadDodge(1);
+            }
         });
 
-        // 페이지 로드 시 초기화 및 루프 시작
+        // ==========================================
+        // 10. 게임 시작 / 종료 / 메인 루프
+        // ==========================================
+        let prevTime = performance.now();
+
+        function mainLoop(now) {
+            const dt = Math.min((now - prevTime) / 1000, 0.05);
+            prevTime = now;
+
+            analyzeVision(now);
+            updateGame(dt);
+            render(now);
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        function resetBattleState() {
+            game.waveIndex = 0;
+            game.score = 0;
+            game.combo = 0;
+            game.playerHp = game.playerMaxHp;
+            game.chakra = game.maxChakra;
+            game.fireballCharged = false;
+            game.rasenganCharge = 0;
+            game.chidoriCharge = 0;
+            game.clonesActiveTime = 0;
+            game.jutsuCooldown = 0;
+            game.dodgeCooldown = 0;
+            game.dodgeOffsetX = 0;
+
+            const w0 = WAVES[0];
+            enemy.maxHp = w0.maxHp;
+            enemy.hp = w0.maxHp;
+            enemy.attackTimer = 2.2;
+            enemy.shieldHp = 0;
+            enemy.shieldTimer = w0.shieldCooldown;
+            enemy.qteActive = false;
+            enemy.qteCooldown = 10.0;
+            enemy.weakness = WEAKNESS_TYPES[0];
+            enemy.weaknessTimer = 8.5;
+            enemy.x = enemy.baseX;
+            enemy.y = enemy.baseY;
+
+            qteOverlay.classList.add("hidden");
+            shieldBadge.classList.add("hidden");
+            updateWeaknessUI();
+
+            projectiles = [];
+            particles = [];
+            lightningBolts = [];
+            floatingTexts = [];
+            updateHUD();
+        }
+
+        async function startWithWebcam() {
+            sfx.init();
+            startWebcamBtn.disabled = true;
+            startWebcamBtn.textContent = "웹캠 연결 중...";
+            const ok = await setupWebcam();
+            if (!ok) {
+                startWebcamBtn.disabled = false;
+                startWebcamBtn.textContent = "🎥 웹캠으로 인술 배틀 시작";
+                return;
+            }
+            launchBattle();
+        }
+
+        function launchBattle() {
+            sfx.init();
+            resetBattleState();
+            startScreen.classList.add("hidden");
+            endScreen.classList.add("hidden");
+            hud.classList.remove("hidden");
+            jutsuDeck.classList.remove("hidden");
+            game.running = true;
+        }
+
+        function endGame(isVictory) {
+            game.running = false;
+            hud.classList.add("hidden");
+            jutsuDeck.classList.add("hidden");
+            endScreen.classList.remove("hidden");
+
+            document.getElementById("endEmoji").textContent = isVictory ? "🏆" : "💀";
+            document.getElementById("endTitle").textContent = isVictory ? "임무 완수!" : "전투 불능...";
+            document.getElementById("endTitle").className = isVictory
+                ? "title-font text-4xl sm:text-5xl text-amber-400 mb-1"
+                : "title-font text-4xl sm:text-5xl text-rose-500 mb-1";
+            document.getElementById("endSubtitle").textContent = isVictory
+                ? "모든 웨이브의 적 닌자를 인술로 제압했습니다!"
+                : "차크라를 충전하고 방어 태세를 활용해 다시 도전하세요!";
+
+            document.getElementById("finalWave").textContent = `WAVE ${game.waveIndex + 1}`;
+            document.getElementById("finalScore").textContent = game.score;
+        }
+
+        startWebcamBtn.addEventListener("click", startWithWebcam);
+        startKeyboardBtn.addEventListener("click", launchBattle);
+        restartBtn.addEventListener("click", launchBattle);
+
         window.onload = () => {
-            hudHighScore.textContent = gameState.highScore;
-            initMediaPipe();
-            requestAnimationFrame(gameLoop);
+            initMediaPipeModels();
+            requestAnimationFrame(mainLoop);
         };
     </script>
 </body>
