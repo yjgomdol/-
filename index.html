@@ -1,77 +1,403 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI 웹앱 전시관</title>
-<style>
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;background:linear-gradient(135deg,#eef2ff,#f0fdfa);color:#1e293b}
-  main{max-width:980px;margin:auto;padding:32px 20px}
-  h1{margin:0 0 6px;font-size:clamp(26px,4vw,36px)}
-  .sub{margin:0 0 24px;color:#64748b}
-  .notice{background:#fff;border-left:5px solid #6366f1;border-radius:12px;padding:14px 16px;margin-bottom:24px;font-size:14px;line-height:1.6;box-shadow:0 4px 16px #0f172a0d}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-  a.card{display:block;text-decoration:none;color:inherit;background:#fff;border-radius:18px;padding:20px;box-shadow:0 6px 22px #0f172a12;transition:transform .15s,box-shadow .15s}
-  a.card:hover{transform:translateY(-4px);box-shadow:0 12px 30px #0f172a1f}
-  .emoji{font-size:40px}
-  .num{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#6366f1;background:#eef2ff;border-radius:99px;padding:3px 10px}
-  h2{margin:8px 0 6px;font-size:19px}
-  p.desc{margin:0;font-size:14px;color:#475569;line-height:1.55}
-  .tag{margin-top:12px;font-size:12px;color:#94a3b8}
-  footer{margin-top:30px;text-align:center;font-size:12px;color:#94a3b8}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3학년 AI & 인터랙티브 웹 작품 전시관</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Outfit:wght@600;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #070b14;
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .font-display {
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+    }
+    .bg-mesh {
+      background-image:
+        radial-gradient(at 15% 15%, rgba(56, 189, 248, 0.14) 0px, transparent 50%),
+        radial-gradient(at 85% 20%, rgba(168, 85, 247, 0.14) 0px, transparent 50%),
+        radial-gradient(at 50% 85%, rgba(16, 185, 129, 0.10) 0px, transparent 55%);
+    }
+    .project-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.65) 100%);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .project-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 20px 40px -15px rgba(2, 132, 199, 0.28);
+    }
+    .filter-btn.active {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 18px -4px rgba(56, 189, 248, 0.45);
+    }
+  </style>
 </head>
-<body>
-<main>
-  <h1>🤖 MediaPipe AI 웹앱 전시관</h1>
-  <p class="sub">친구들이 만든 AI 웹앱을 직접 체험해 보세요!</p>
+<body class="bg-mesh antialiased selection:bg-sky-500 selection:text-white">
 
-  <div class="notice">
-    📷 <b>카메라 권한</b>을 물어보면 <b>허용</b>을 눌러 주세요.<br>
-    💻 크롬(Chrome) 브라우저를 권장합니다. 처음 실행할 때 AI 모델을 내려받느라 몇 초 걸릴 수 있어요.<br>
-    🏃 몸을 움직이는 앱은 주변을 정리하고 안전하게 체험해 주세요.
-  </div>
+  <!-- 상단 헤더 -->
+  <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center text-lg shadow-lg shadow-sky-500/20">
+          🚀
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white">AI Web Showcase</span>
+          <span class="hidden sm:inline-block ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            총 11개 작품
+          </span>
+        </div>
+      </div>
 
-  <div class="grid">
-    <a class="card" href="3101.html">
-      <div class="emoji">🎈</div>
-      <span class="num">3101</span>
-      <h2>AI 풍선 팡!</h2>
-      <p class="desc">검지 손가락으로 떠오르는 풍선을 터뜨리는 게임</p>
-      <div class="tag">손 인식 · Hands</div>
-    </a>
-    <a class="card" href="3106.html">
-      <div class="emoji">🎹</div>
-      <span class="num">3106</span>
-      <h2>허공 피아노</h2>
-      <p class="desc">손가락을 화면 아래 건반 위치로 가져가 연주하기</p>
-      <div class="tag">손 인식 · Hand Landmarker</div>
-    </a>
-    <a class="card" href="3105.html">
-      <div class="emoji">🌟</div>
-      <span class="num">3105</span>
-      <h2>몸으로 별 모으기</h2>
-      <p class="desc">몸을 좌우로 움직여 별을 모으고 번개를 피하는 게임</p>
-      <div class="tag">자세 인식 · Pose Landmarker</div>
-    </a>
-    <a class="card" href="3108.html">
-      <div class="emoji">🏐</div>
-      <span class="num">3108</span>
-      <h2>ProJump AI</h2>
-      <p class="desc">점프력과 배구 타점을 실시간으로 측정·기록</p>
-      <div class="tag">자세 인식 · Pose Landmarker</div>
-    </a>
-    <a class="card" href="3109.html">
-      <div class="emoji">🕺</div>
-      <span class="num">3109</span>
-      <h2>AI 동작 따라 하기</h2>
-      <p class="desc">그림 속 15가지 팔 동작을 단계별로 따라 하기</p>
-      <div class="tag">자세 인식 · Pose</div>
-    </a>
-  </div>
+      <div class="text-xs text-slate-400 hidden md:flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>HTTPS 환경 · 웹캠 AI 인식 지원</span>
+      </div>
+    </div>
+  </header>
 
-  <footer>MediaPipe 활용 AI 웹앱 만들기 수업 결과물</footer>
-</main>
+  <!-- 히어로 섹션 -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8 text-center">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/80 text-xs font-bold text-sky-300 mb-5">
+      <span>✨ MediaPipe AI · 인터랙티브 웹 프로젝트</span>
+    </div>
+    <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-4 leading-tight">
+      몸과 손짓으로 즐기는<br class="sm:hidden" />
+      <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400">AI 웹 작품 전시관</span>
+    </h1>
+    <p class="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+      웹캠 포즈·손동작 인식을 활용한 액션 게임부터 스포츠 자세 분석기, 우주 방어 아케이드까지
+      총 11개의 인터랙티브 웹 작품을 브라우저에서 바로 체험해 보세요.
+    </p>
+  </section>
+
+  <!-- 필터 & 검색 바 -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <!-- 카테고리 탭 -->
+      <div class="flex flex-wrap gap-2" id="filterBar">
+        <button data-cat="all" class="filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+          전체 (11)
+        </button>
+        <button data-cat="motion-game" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-700 bg-slate-900/60 text-slate-300 hover:text-white transition cursor-pointer">
+          🎮 AI 모션 게임 (7)
+        </button>
+        <button data-cat="sports-ai" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-700 bg-slate-900/60 text-slate-300 hover:text-white transition cursor-pointer">
+          🏋️ AI 스포츠·분석 (3)
+        </button>
+        <button data-cat="arcade" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-700 bg-slate-900/60 text-slate-300 hover:text-white transition cursor-pointer">
+          👾 아케이드 (1)
+        </button>
+      </div>
+
+      <!-- 검색창 -->
+      <div class="relative md:w-72">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input id="searchInput" type="text" placeholder="작품명, 번호(3101), 키워드 검색..."
+          class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-sky-400 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-500" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 작품 카드 그리드 -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div id="projectGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    <div id="emptyState" class="hidden text-center py-20 text-slate-400">
+      <div class="text-4xl mb-3">🔍</div>
+      <p class="font-bold text-base text-slate-200">검색 조건에 맞는 작품이 없습니다.</p>
+      <p class="text-xs mt-1">다른 키워드나 카테고리를 선택해 보세요.</p>
+    </div>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/60 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+      <p>📷 웹캠을 사용하는 작품은 실행 시 브라우저의 <strong class="text-slate-200">카메라 권한 허용</strong>이 필요합니다. (모든 영상은 브라우저 내부에서만 처리됩니다.)</p>
+      <p class="font-mono text-slate-500">https://yjgomdol.github.io/-/</p>
+    </div>
+  </footer>
+
+  <script>
+    const BASE_URL = "https://yjgomdol.github.io/-/";
+
+    const PROJECTS = [
+      {
+        id: "3101",
+        file: "3101.html",
+        title: "ARCHERY MASTER",
+        subtitle: "가상 과녁 양궁 챌린지",
+        emoji: "🎯",
+        category: "motion-game",
+        categoryLabel: "AI 모션 게임",
+        accent: "from-amber-400 to-orange-500",
+        badgeClass: "bg-amber-500/15 text-amber-300 border-amber-400/30",
+        description: "검지 끝으로 과녁을 조준하고 엄지와 검지를 맞대어(핀치) 화살을 쏘는 양궁 게임입니다. 난이도별 움직이는 과녁과 최고 기록 저장 기능을 제공합니다.",
+        controls: "🖐️ 손가락 핀치 · 🖱️ 마우스 클릭",
+        tech: ["MediaPipe Hands", "Canvas 2D", "Web Audio"]
+      },
+      {
+        id: "3102",
+        file: "3102.html",
+        title: "AI 골프 스윙 코치",
+        subtitle: "실시간 골프 자세 정밀 분석",
+        emoji: "🏌️",
+        category: "sports-ai",
+        categoryLabel: "AI 스포츠·분석",
+        accent: "from-emerald-400 to-teal-500",
+        badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
+        description: "정면 어드레스 기준을 저장한 뒤 어깨 기울기, 백스윙 시 리드팔 펴짐 각도, 머리 고정 안정성, 상체 기울기를 실시간 100점 만점으로 분석해 줍니다.",
+        controls: "📷 웹캠 전신 촬영 (오른손/왼손잡이 지원)",
+        tech: ["MediaPipe Pose", "관절 각도 분석"]
+      },
+      {
+        id: "3103",
+        file: "3103.html",
+        title: "AR 핸드 터치 순발력 트레이너",
+        subtitle: "체육 수업용 반응속도 · 순발력 측정",
+        emoji: "⚡",
+        category: "sports-ai",
+        categoryLabel: "AI 스포츠·분석",
+        accent: "from-cyan-400 to-lime-400",
+        badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-400/30",
+        description: "화면에 나타나는 일반·스피드·골드 타겟을 양손으로 빠르게 터치하며 평균 반응속도(ms)와 콤보를 측정합니다. 학급 TOP 5 순위표 등록을 지원합니다.",
+        controls: "📷 웹캠 양손 모션 인식",
+        tech: ["MediaPipe Pose", "반응속도 측정", "학급 랭킹"]
+      },
+      {
+        id: "3104",
+        file: "3104.html",
+        title: "렛츠고 외계인",
+        subtitle: "우주 방어 작전 아케이드",
+        emoji: "🛸",
+        category: "arcade",
+        categoryLabel: "아케이드",
+        accent: "from-indigo-400 to-pink-500",
+        badgeClass: "bg-pink-500/15 text-pink-300 border-pink-400/30",
+        description: "3×3 우주 웜홀에서 튀어나오는 외계인을 제한 시간 30초 안에 빠르게 처치해 지구를 지켜내는 게임입니다. 4단계 난이도와 승패별 엔딩 연출을 담았습니다.",
+        controls: "🖱️ 마우스 클릭 · 📱 화면 터치",
+        tech: ["SVG 애니메이션", "Web Audio", "4단계 난이도"]
+      },
+      {
+        id: "3105",
+        file: "3105.html",
+        title: "몸으로 별 모으기",
+        subtitle: "어깨 위치 인식 별 수집 게임",
+        emoji: "🌟",
+        category: "motion-game",
+        categoryLabel: "AI 모션 게임",
+        accent: "from-yellow-400 to-amber-500",
+        badgeClass: "bg-yellow-500/15 text-yellow-300 border-yellow-400/30",
+        description: "웹캠으로 양쪽 어깨 중심을 추적해 캐릭터를 좌우로 움직입니다. 45초 동안 하늘에서 떨어지는 별을 모아 점수를 올리고 번개를 피하는 게임입니다.",
+        controls: "🧍 몸 좌우 이동 · ⌨️ 방향키 ← →",
+        tech: ["MediaPipe Pose", "Canvas 2D"]
+      },
+      {
+        id: "3106",
+        file: "3106.html",
+        title: "마법사의 손끝",
+        subtitle: "Hand Magic Arena 주문 디펜스",
+        emoji: "✨",
+        category: "motion-game",
+        categoryLabel: "AI 모션 게임",
+        accent: "from-sky-400 to-violet-500",
+        badgeClass: "bg-violet-500/15 text-violet-300 border-violet-400/30",
+        description: "펼친 손가락 개수(0~5개)에 따라 보호막, 번개, 얼음 창, 비전 탄막, 화염 폭발, 유성우까지 6가지 마법을 시전해 몰려오는 몬스터 웨이브를 막아냅니다.",
+        controls: "🖐️ 손가락 제스처(0~5) · 🖱️ 마우스/터치",
+        tech: ["MediaPipe Hands", "6종 마법 시스템"]
+      },
+      {
+        id: "3108",
+        file: "3108.html",
+        title: "ProJump AI",
+        subtitle: "실시간 점프력 & 배구 타점 분석기",
+        emoji: "🏐",
+        category: "sports-ai",
+        categoryLabel: "AI 스포츠·분석",
+        accent: "from-sky-400 to-indigo-500",
+        badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/30",
+        description: "차렷 자세와 스탠딩 리치 2단계 보정을 거쳐 최고 타점, 서전트 점프, 골반 상승폭, 네트 대비 높이를 cm 단위로 정밀 측정하고 CSV로 내보낼 수 있습니다.",
+        controls: "📷 웹캠 전신 촬영 · 📊 CSV 기록 저장",
+        tech: ["MediaPipe Pose", "캘리브레이션", "CSV 내보내기"]
+      },
+      {
+        id: "3109",
+        file: "3109.html",
+        title: "AI 동작 따라 하기",
+        subtitle: "15단계 실시간 포즈 매칭 챌린지",
+        emoji: "🤸",
+        category: "motion-game",
+        categoryLabel: "AI 모션 게임",
+        accent: "from-blue-400 to-teal-400",
+        badgeClass: "bg-blue-500/15 text-blue-300 border-blue-400/30",
+        description: "화면에 제시되는 쉬움~매우 어려움 총 15단계의 팔 동작을 실시간으로 따라 하며 일치도를 맞추는 포즈 매칭 게임입니다.",
+        controls: "📷 웹캠 상체·양팔 인식",
+        tech: ["MediaPipe Pose", "각도 오차 판정"]
+      },
+      {
+        id: "3110",
+        file: "3110.html",
+        title: "ARCANE ARENA",
+        subtitle: "양손 제스처 웨이브 서바이벌 RPG",
+        emoji: "⚔️",
+        category: "motion-game",
+        categoryLabel: "AI 모션 게임",
+        accent: "from-purple-400 to-rose-500",
+        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-400/30",
+        description: "왼손으로 이동하고 오른손 동작으로 공격·스킬 2종·방어를 조작하는 5개 직업 RPG입니다. 10웨이브마다 보스가 출현하며 고대 장비 파밍을 즐길 수 있습니다.",
+        controls: "🙌 양손 제스처 · ⌨️ WASD+마우스+E/Q/Space",
+        tech: ["MediaPipe Dual Hands", "5개 직업", "장비 파밍"]
+      },
+      {
+        id: "3111",
+        file: "3111.html",
+        title: "AI 모션 홈런 더비",
+        subtitle: "MediaPipe 실시간 스윙 야구 게임",
+        emoji: "⚾",
+        category: "motion-game",
+        categoryLabel: "AI 모션 게임",
+        accent: "from-amber-400 to-red-500",
+        badgeClass: "bg-orange-500/15 text-orange-300 border-orange-400/30",
+        description: "실제 배트를 휘두르는 손목 속도를 측정해 포심·커브·체인지업·슬라이더를 타격합니다. 2.5D 구장 연출과 비거리 계산, 홈런 불꽃놀이를 제공합니다.",
+        controls: "🏏 웹캠 모션 스윙 · ⌨️ Space / 클릭",
+        tech: ["MediaPipe Pose", "3D 원근 투영", "Web Audio"]
+      },
+      {
+        id: "3112",
+        file: "3112.html",
+        title: "나루토 인술 배틀 : 극한",
+        subtitle: "손·얼굴 듀얼 인식 아카츠키 보스 러시",
+        emoji: "🔥",
+        category: "motion-game",
+        categoryLabel: "AI 모션 게임",
+        accent: "from-rose-500 to-amber-400",
+        badgeClass: "bg-rose-500/15 text-rose-300 border-rose-400/30",
+        description: "양손 인 맺기와 입 벌리기(화둔), 고개 기울이기(QTE 회피)를 결합한 하드코어 보스 러시입니다. 방어막 파훼와 2.5배 약점 공략으로 4명의 보스를 격파하세요.",
+        controls: "🙌 손+얼굴 듀얼 인식 · ⌨️ 1~5, Space, ←/→",
+        tech: ["Hand + Face Landmarker", "QTE 회피", "보스 러시"]
+      }
+    ];
+
+    const grid = document.getElementById("projectGrid");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+
+    let activeCategory = "all";
+    let searchQuery = "";
+
+    function renderProjects() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = PROJECTS.filter(p => {
+        const matchCat = activeCategory === "all" || p.category === activeCategory;
+        const matchQuery = !q || [
+          p.id,
+          p.file,
+          p.title,
+          p.subtitle,
+          p.description,
+          p.controls,
+          ...p.tech
+        ].join(" ").toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      grid.innerHTML = filtered.map(p => {
+        const url = BASE_URL + p.file;
+        return `
+          <article class="project-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <!-- 상단 메타: 번호 & 카테고리 -->
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${p.accent} flex items-center justify-center text-2xl shadow-lg">
+                    ${p.emoji}
+                  </div>
+                  <div>
+                    <span class="font-mono text-xs font-bold text-slate-400">#${p.id}</span>
+                    <span class="block text-[11px] font-bold px-2 py-0.5 mt-0.5 rounded-md border ${p.badgeClass} w-fit">
+                      ${p.categoryLabel}
+                    </span>
+                  </div>
+                </div>
+                <span class="font-mono text-[11px] text-slate-500 bg-slate-950/70 px-2 py-1 rounded-lg border border-slate-800">
+                  ${p.file}
+                </span>
+              </div>
+
+              <!-- 제목 & 부제 -->
+              <h2 class="text-lg font-black text-white leading-snug">${p.title}</h2>
+              <p class="text-xs font-semibold text-sky-300/90 mt-0.5 mb-3">${p.subtitle}</p>
+
+              <!-- 설명 -->
+              <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed mb-4">
+                ${p.description}
+              </p>
+            </div>
+
+            <div>
+              <!-- 조작 방식 -->
+              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl px-3 py-2 text-[11px] text-slate-300 mb-3">
+                <span class="text-slate-500 font-bold mr-1">조작</span> ${p.controls}
+              </div>
+
+              <!-- 기술 태그 -->
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                ${p.tech.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/70">${t}</span>`).join("")}
+              </div>
+
+              <!-- 실행 버튼 -->
+              <a href="${url}" target="_blank" rel="noopener noreferrer"
+                class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r ${p.accent} text-slate-950 font-black text-sm shadow-md hover:brightness-110 active:scale-[0.98] transition">
+                <span>작품 실행하기</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </a>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach(b => {
+          b.classList.remove("active");
+          b.classList.add("bg-slate-900/60");
+        });
+        btn.classList.add("active");
+        btn.classList.remove("bg-slate-900/60");
+        activeCategory = btn.dataset.cat;
+        renderProjects();
+      });
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderProjects();
+    });
+
+    renderProjects();
+  </script>
 </body>
 </html>
