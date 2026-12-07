@@ -24,15 +24,15 @@ button:hover{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:not-allow
 .gesture b,.equip b,.char b{color:#fff}
 .tab{background:#202d4b}.tab.active{background:#8b69d7;border-color:#c1a6ff}
 #inventory{display:none}.itemrow{display:flex;align-items:center;justify-content:space-between;gap:6px}.itemrow button{font-size:11px;padding:6px 8px}
-.rarity-common{color:#d7e0f4}.rarity-rare{color:#66c9ff}.rarity-epic{color:#c59aff}.rarity-legend{color:#ffd36a}
+.rarity-common{color:#d7e0f4}.rarity-rare{color:#66c9ff}.rarity-epic{color:#c59aff}.rarity-legend{color:#ffd36a}.rarity-ancient{color:#ff5e7e;text-shadow:0 0 8px #ff335c88}
 .overlay{position:fixed;inset:0;background:#050817dd;display:grid;place-items:center;padding:18px;z-index:5}
-.modal{width:min(580px,100%);max-height:90vh;overflow:auto;background:#151f39;border:1px solid #52658e;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}
+.modal{width:min(620px,100%);max-height:90vh;overflow:auto;background:#151f39;border:1px solid #52658e;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}
 .modal h2{color:var(--gold);margin-top:0}.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.choice{background:#1c2948;text-align:left;border:1px solid #3b4e76}.choice.selected{border:2px solid var(--gold);background:#34365f}
 .small{font-size:11px;color:#96a8c9;line-height:1.5}
 @media(max-width:900px){main{grid-template-columns:1fr}.panel{order:2}}
 </style></head>
 <body>
-<header><div><h1>✦ ARCANE ARENA</h1><div class="sub">DUAL HAND GESTURE · WAVE SURVIVAL RPG</div></div><div class="sub">10웨이브마다 보스 출현 · 장비 파밍</div></header>
+<header><div><h1>✦ ARCANE ARENA</h1><div class="sub">DUAL HAND GESTURE · WAVE SURVIVAL RPG</div></div><div class="sub">10웨이브마다 보스 출현 · 정예 몬스터 & 고대 장비 파밍</div></header>
 <main>
 <section class="gamebox">
 <canvas id="game" width="960" height="600"></canvas>
@@ -57,19 +57,20 @@ button:hover{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:not-allow
 <p id="status">웹캠 연결 후 양손을 카메라에 보여 줘. 카메라 없이도 키보드로 플레이할 수 있어.</p>
 <div class="tabs"><button class="tab active" id="controlTab">조작법</button><button class="tab" id="equipTab">장비</button></div>
 <div id="controlsInfo">
-<div class="gesture"><b>🖐 왼손 (화면 왼쪽 손) — 캐릭터 이동</b><br>왼손 손바닥 위치에 따라 캐릭터가 전장에서 이동해.</div>
-<div class="gesture"><b>☝ 오른손 검지 — 기본 공격</b><br>검지만 펴면 조준 방향으로 기본 공격을 발사해. (계속 펴고 있어도 연사)</div>
-<div class="gesture"><b>✊ 오른손 주먹 — 직업 고유 스킬</b><br>주먹을 쥐면 캐릭터별 고유 스킬이 발동돼.</div>
-<div class="gesture"><b>✋ 오른손 보(손바닥 펼치기) — 방어</b><br>다섯 손가락을 펼친 동안 피해 감소 및 보호막이 생성돼.</div>
-<p class="small">만약 왼손·오른손이 반대로 인식되면 상단의 <b>[좌우 반전]</b> 버튼을 눌러줘.<br>대체 조작: WASD 이동 · 마우스 이동/클릭 공격 · Space 방어 · E 직업 스킬</p>
+<div class="gesture"><b>🖐 왼손 — 캐릭터 이동</b><br>왼손 손바닥 위치에 따라 캐릭터가 전장에서 이동해.</div>
+<div class="gesture"><b>☝ 오른손 검지 — 기본 공격</b><br>검지만 펴면 조준 방향으로 기본 공격을 발사해.</div>
+<div class="gesture"><b>✊ 오른손 주먹 — 직업 스킬 1</b><br>주먹을 쥐면 첫 번째 고유 스킬이 발동돼.</div>
+<div class="gesture"><b>✌️ 오른손 브이(V) — 직업 스킬 2</b><br>검지와 중지를 펼치면 두 번째 궁극/특수 스킬이 발동돼.</div>
+<div class="gesture"><b>✋ 오른손 손바닥 펼치기 — 방어</b><br>손바닥을 펼친 동안 피해 감소 및 보호막이 생성돼.</div>
+<p class="small">좌우 반전 시 <b>[좌우 반전]</b> 버튼 클릭<br>키보드 대체: WASD 이동 · 마우스 조준/클릭 공격 · E 스킬1 · Q 스킬2 · Space 방어</p>
 </div>
 <div id="inventory">
 <h2>장착 장비</h2><div id="equipped"></div><h2 style="margin-top:14px">보유 장비</h2><div id="items"></div>
-<p class="small">몬스터를 처치하면 장비를 획득할 수 있어. 장비 장착은 이 탭에서 마우스로 진행해.</p>
+<p class="small">몬스터와 보스를 처치하면 장비를 획득할 수 있어. 극악의 확률로 <b>고대 장비</b>가 드롭돼!</p>
 </div>
 </aside></main>
 <div class="overlay" id="overlay"><div class="modal" id="modal">
-<h2>ARCANE ARENA</h2><p>직업을 선택하고 양손으로 전장을 지배해 봐! <b>왼손은 이동</b>, <b>오른손 동작은 공격과 스킬</b>을 담당해.</p>
+<h2>ARCANE ARENA</h2><p>직업을 선택하고 양손으로 전장을 지배해 봐! <b>왼손은 이동</b>, <b>오른손 동작은 공격과 2가지 고유 스킬</b>을 담당해.</p>
 <div class="choices" id="classChoices"></div><p id="classDescription" class="small"></p>
 <button id="beginBtn">선택한 직업으로 모험 시작</button><p class="small">웹캠은 localhost 또는 HTTPS에서 연결할 수 있어.</p>
 </div></div>
@@ -81,73 +82,89 @@ const camCanvas=$('overlayCam'),camCtx=camCanvas.getContext('2d');
 const classes={
  mage:{
   name:'마법사',icon:'🔮',color:'#d6c8ff',shotColor:'#b89cff',fxColor:'#a88cff',
-  desc:'[스킬: 비전 폭발] 넓은 범위에 강력한 비전 폭발을 일으키고 3갈래 마법탄을 발사해.',
-  hp:100,damage:26,speed:245,fireCd:0.55,shotCount:3,spread:0.16,penetrate:false,
-  skill:'비전 폭발',skillCd:5,skillRadius:310,skillDmg:150
+  desc:'[스킬1: 비전 폭발] 조준 지점 광역 폭발 | [스킬2: 메테오 낙하] 초대형 운석을 떨어뜨려 초토화',
+  hp:105,damage:28,speed:245,fireCd:0.52,shotCount:3,spread:0.16,penetrate:false,
+  skill:'비전 폭발',skillCd:5,skillRadius:300,skillDmg:155,
+  skill2:'메테오 낙하',skill2Cd:10,skill2Radius:230,skill2Dmg:340
  },
  warrior:{
   name:'전사',icon:'⚔️',color:'#e6b875',shotColor:'#ffae52',fxColor:'#ff8c3b',
-  desc:'[스킬: 회전 참격] 조준 방향으로 돌진하며 주변 적을 베는 광역 참격과 묵직한 타격을 가해.',
-  hp:160,damage:38,speed:215,fireCd:0.50,shotCount:1,spread:0,penetrate:true,
-  skill:'회전 참격',skillCd:6,skillRadius:195,skillDmg:195
+  desc:'[스킬1: 회전 참격] 돌진 후 전방위 참격 | [스킬2: 대지 분쇄] 주변 적을 끌어당기며 대지 충격파',
+  hp:170,damage:40,speed:220,fireCd:0.48,shotCount:1,spread:0,penetrate:true,
+  skill:'회전 참격',skillCd:5.5,skillRadius:200,skillDmg:200,
+  skill2:'대지 분쇄',skill2Cd:9.5,skill2Radius:270,skill2Dmg:280
  },
  archer:{
   name:'궁수',icon:'🏹',color:'#8bd49a',shotColor:'#88f2b0',fxColor:'#6be094',
-  desc:'[스킬: 화살비] 빠른 연사 관통 화살을 쏘고, 조준 지점 주변에 화살비를 쏟아부어.',
-  hp:95,damage:19,speed:275,fireCd:0.32,shotCount:2,spread:0.09,penetrate:true,
-  skill:'화살비',skillCd:5,skillRadius:140,skillDmg:48
+  desc:'[스킬1: 화살비] 조준 지점에 관통 화살비 | [스킬2: 폭풍 화살] 360도 전방위로 16발의 관통 화살 난사',
+  hp:100,damage:21,speed:280,fireCd:0.30,shotCount:2,spread:0.09,penetrate:true,
+  skill:'화살비',skillCd:5,skillRadius:145,skillDmg:52,
+  skill2:'폭풍 화살',skill2Cd:8.5,skill2Radius:180,skill2Dmg:95
  },
  assassin:{
   name:'암살자',icon:'🗡️',color:'#b99aff',shotColor:'#df9eff',fxColor:'#c77dff',
-  desc:'[스킬: 그림자 질주] 조준 위치 근처로 순간이동하며 잔상을 남기고 주변 적을 급습해.',
-  hp:110,damage:24,speed:315,fireCd:0.38,shotCount:1,spread:0,penetrate:false,
-  skill:'그림자 질주',skillCd:4,skillRadius:180,skillDmg:160
+  desc:'[스킬1: 그림자 질주] 순간이동 급습 | [스킬2: 암살 표식] 가장 강한 적(보스 우선) 뒤로 순간이동 후 치명타',
+  hp:115,damage:26,speed:320,fireCd:0.35,shotCount:1,spread:0,penetrate:false,
+  skill:'그림자 질주',skillCd:4,skillRadius:185,skillDmg:165,
+  skill2:'암살 표식',skill2Cd:8,skill2Radius:140,skill2Dmg:420
  },
  paladin:{
   name:'성기사',icon:'🛡️',color:'#ffe28a',shotColor:'#ffe99e',fxColor:'#ffd15c',
-  desc:'[스킬: 성역] 체력 55 회복 및 보호막을 부여하고, 주변 적에게 피해와 넉백을 줘.',
-  hp:140,damage:22,speed:220,fireCd:0.54,shotCount:1,spread:0,penetrate:false,
-  skill:'성역',skillCd:8,skillRadius:225,skillDmg:95
+  desc:'[스킬1: 성역] 회복·보호막·밀쳐내기 | [스킬2: 천벌의 빛] 조준 지점에 신성 광선 폭격 + 무적 보호막',
+  hp:150,damage:24,speed:225,fireCd:0.52,shotCount:1,spread:0,penetrate:false,
+  skill:'성역',skillCd:7.5,skillRadius:225,skillDmg:105,
+  skill2:'천벌의 빛',skill2Cd:11,skill2Radius:210,skill2Dmg:290
  }
 };
 
 const monsters={
- slime:{name:'슬라임',hp:48,speed:65,r:18,xp:9,color:'#62d6a2',damage:9},
- goblin:{name:'고블린',hp:62,speed:90,r:17,xp:13,color:'#a6c66c',damage:11},
- skeleton:{name:'해골 병사',hp:88,speed:56,r:21,xp:17,color:'#d5d9e7',damage:14},
- golem:{name:'마법 골렘',hp:190,speed:33,r:29,xp:27,color:'#8e91d9',damage:19},
- wraith:{name:'망령',hp:70,speed:115,r:16,xp:20,color:'#9a82e8',damage:13},
- dragon:{name:'고대 드래곤',hp:1100,speed:42,r:52,xp:180,color:'#bd5c82',damage:25,boss:true}
+ slime:{name:'슬라임',hp:50,speed:65,r:18,xp:10,color:'#62d6a2',damage:9},
+ goblin:{name:'고블린',hp:65,speed:92,r:17,xp:14,color:'#a6c66c',damage:11},
+ skeleton:{name:'해골 병사',hp:95,speed:58,r:21,xp:18,color:'#d5d9e7',damage:14},
+ golem:{name:'마법 골렘',hp:210,speed:35,r:29,xp:30,color:'#8e91d9',damage:20},
+ wraith:{name:'망령',hp:78,speed:120,r:16,xp:22,color:'#9a82e8',damage:14},
+ // 중간중간 등장하는 강력한 정예 몬스터
+ hellhound:{name:'지옥 사냥개',hp:135,speed:155,r:19,xp:32,color:'#ff784f',damage:18,elite:true},
+ darkknight:{name:'어둠 기사',hp:360,speed:52,r:27,xp:55,color:'#6c759d',damage:25,elite:true},
+ abysspriest:{name:'심연의 사제',hp:220,speed:62,r:22,xp:48,color:'#c76bff',damage:18,elite:true,ranged:true},
+ // 10웨이브마다 등장하는 보스
+ dragon:{name:'고대 드래곤',hp:1350,speed:45,r:54,xp:240,color:'#bd5c82',damage:28,boss:true},
+ abysslord:{name:'심연의 군주',hp:1850,speed:48,r:58,xp:320,color:'#ff3b6b',damage:34,boss:true,ranged:true}
 };
+
 const gear=[
-{id:1,name:'수습 마법봉',slot:'무기',rarity:'common',bonus:{damage:5},desc:'공격력 +5'},
-{id:2,name:'바람깃 망토',slot:'방어구',rarity:'rare',bonus:{speed:22},desc:'이동 속도 +22'},
-{id:3,name:'생명의 반지',slot:'장신구',rarity:'epic',bonus:{maxHp:25},desc:'최대 체력 +25'},
-{id:4,name:'별빛 지팡이',slot:'무기',rarity:'epic',bonus:{damage:13},desc:'공격력 +13'},
-{id:5,name:'수호자의 갑옷',slot:'방어구',rarity:'rare',bonus:{defense:5},desc:'받는 피해 감소'},
-{id:6,name:'태양의 유물',slot:'장신구',rarity:'legend',bonus:{damage:9,maxHp:15},desc:'공격력 +9 · 최대 체력 +15'},
-{id:7,name:'균열 파괴자',slot:'무기',rarity:'legend',bonus:{damage:22},desc:'공격력 +22'}
+{id:1,name:'수습 마법봉',slot:'무기',rarity:'common',bonus:{damage:12},desc:'공격력 +12'},
+{id:2,name:'바람깃 망토',slot:'방어구',rarity:'rare',bonus:{speed:38,defense:4},desc:'이동 속도 +38 · 방어력 +4'},
+{id:3,name:'생명의 반지',slot:'장신구',rarity:'epic',bonus:{maxHp:65,damage:10},desc:'최대 체력 +65 · 공격력 +10'},
+{id:4,name:'별빛 지팡이',slot:'무기',rarity:'epic',bonus:{damage:30},desc:'공격력 +30'},
+{id:5,name:'수호자의 갑옷',slot:'방어구',rarity:'rare',bonus:{defense:10,maxHp:40},desc:'방어력 +10 · 최대 체력 +40'},
+{id:6,name:'태양의 유물',slot:'장신구',rarity:'legend',bonus:{damage:26,maxHp:80,speed:25},desc:'공격력 +26 · 최대 체력 +80 · 속도 +25'},
+{id:7,name:'균열 파괴자',slot:'무기',rarity:'legend',bonus:{damage:52},desc:'공격력 +52'},
+// 극악 확률로 드롭되는 압도적 성능의 고대(Ancient) 장비
+{id:8,name:'[고대] 태초의 별빛 지팡이',slot:'무기',rarity:'ancient',bonus:{damage:125,speed:35},desc:'공격력 +125 · 이동 속도 +35'},
+{id:9,name:'[고대] 불멸의 용비늘 갑옷',slot:'방어구',rarity:'ancient',bonus:{maxHp:260,defense:24},desc:'최대 체력 +260 · 방어력 +24'},
+{id:10,name:'[고대] 시공의 심장',slot:'장신구',rarity:'ancient',bonus:{damage:85,maxHp:180,speed:50,defense:12},desc:'공격력 +85 · 체력 +180 · 속도 +50 · 방어 +12'}
 ];
 
 let selected='mage',handLandmarker=null,stream=null,lastVideoTime=-1,handMode=false,leftHand=null,rightHand=null;
-let swapHands=false; // 필요시 수동 좌우 반전 토글
+let swapHands=false;
 let running=false,paused=false,gameOver=false,lastFrame=0,wave=1,waveSpawned=0,waveTotal=7,spawnTimer=0,level=1,xp=0,xpNeed=30,kills=0;
-let enemies=[],shots=[],particles=[],skillWaves=[],inventory=[],equipped={무기:null,방어구:null,장신구:null},keys={};
-let player={x:W/2,y:H-90,hp:100,maxHp:100,shield:0,invuln:0,skillCd:0,skillFx:0,skillMaxFx:0.65,skillRadius:200};
+let enemies=[],shots=[],enemyShots=[],particles=[],skillWaves=[],meteors=[],inventory=[],equipped={무기:null,방어구:null,장신구:null},keys={};
+let player={x:W/2,y:H-90,hp:100,maxHp:100,shield:0,invuln:0,skillCd:0,skill2Cd:0,skillFx:0,skillMaxFx:0.65,skillRadius:200};
 let aim={x:W/2,y:100},gesture='대기',toastText='',toastTime=0,mouseDown=false,fireTimer=0;
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 function stats(){let c=classes[selected],s={damage:c.damage,speed:c.speed,maxHp:c.hp,defense:0};for(let it of Object.values(equipped))if(it)for(let k in it.bonus)s[k]=(s[k]||0)+it.bonus[k];return s}
-function showToast(t){toastText=t;toastTime=2}
+function showToast(t){toastText=t;toastTime=2.2}
 function setStatus(t){$('status').textContent=t}
 function updateHud(){let s=stats();$('wave').textContent=wave;$('classHud').textContent=classes[selected].name;$('level').textContent=level;$('hp').textContent=Math.ceil(player.hp)+' / '+player.maxHp;$('hpbar').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';$('exp').textContent=xp+' / '+xpNeed;$('expbar').style.width=xp/xpNeed*100+'%';$('kills').textContent=kills}
-function renderClasses(){let box=$('classChoices');box.innerHTML='';for(let [id,c] of Object.entries(classes)){let b=document.createElement('button');b.className='choice'+(id===selected?' selected':'');b.innerHTML=`${c.icon} <b>${c.name}</b><br><span class="small">스킬: ${c.skill}</span>`;b.onclick=()=>{selected=id;renderClasses()};box.appendChild(b)}$('classDescription').textContent=classes[selected].desc}
+function renderClasses(){let box=$('classChoices');box.innerHTML='';for(let [id,c] of Object.entries(classes)){let b=document.createElement('button');b.className='choice'+(id===selected?' selected':'');b.innerHTML=`${c.icon} <b>${c.name}</b><br><span class="small">스킬1: ${c.skill}<br>스킬2: ${c.skill2}</span>`;b.onclick=()=>{selected=id;renderClasses()};box.appendChild(b)}$('classDescription').textContent=classes[selected].desc}
 renderClasses();
 
 function resetGame(){
  let s=stats();running=true;paused=false;gameOver=false;wave=1;level=1;xp=0;xpNeed=30;kills=0;
- enemies=[];shots=[];particles=[];skillWaves=[];spawnTimer=0;waveSpawned=0;waveTotal=7;
- player={x:W/2,y:H-90,hp:s.maxHp,maxHp:s.maxHp,shield:0,invuln:0,skillCd:0,skillFx:0,skillMaxFx:0.65,skillRadius:200};
+ enemies=[];shots=[];enemyShots=[];particles=[];skillWaves=[];meteors=[];spawnTimer=0;waveSpawned=0;waveTotal=7;
+ player={x:W/2,y:H-90,hp:s.maxHp,maxHp:s.maxHp,shield:0,invuln:0,skillCd:0,skill2Cd:0,skillFx:0,skillMaxFx:0.65,skillRadius:200};
  $('overlay').style.display='none';$('pauseBtn').textContent='일시정지';lastFrame=performance.now();updateHud();requestAnimationFrame(loop)
 }
 $('beginBtn').onclick=resetGame;$('startBtn').onclick=()=>{if(!running)resetGame()};
@@ -159,11 +176,38 @@ $('equipTab').onclick=()=>{$('equipTab').classList.add('active');$('controlTab')
 
 function renderInventory(){
  let eq=$('equipped'),it=$('items');eq.innerHTML='';it.innerHTML='';
- for(let slot of ['무기','방어구','장신구']){let item=equipped[slot],d=document.createElement('div');d.className='equip';d.innerHTML=`<b>${slot}</b><br>${item?item.name+' · '+item.desc:'비어 있음'}`;if(item){let b=document.createElement('button');b.textContent='해제';b.onclick=()=>{inventory.push(item);equipped[slot]=null;renderInventory();updateHud()};d.appendChild(b)}eq.appendChild(d)}
+ for(let slot of ['무기','방어구','장신구']){let item=equipped[slot],d=document.createElement('div');d.className='equip';d.innerHTML=`<b>${slot}</b><br>${item?`<span class="rarity-${item.rarity}">${item.name}</span> · ${item.desc}`:'비어 있음'}`;if(item){let b=document.createElement('button');b.textContent='해제';b.onclick=()=>{inventory.push(item);equipped[slot]=null;renderInventory();updateHud()};d.appendChild(b)}eq.appendChild(d)}
  if(!inventory.length)it.innerHTML='<p class="small">아직 보유 장비가 없어. 몬스터를 처치해 장비를 획득해!</p>';
  for(let item of inventory){let d=document.createElement('div');d.className='equip itemrow';let label=document.createElement('div');label.innerHTML=`<b class="rarity-${item.rarity}">${item.name}</b><br><span class="small">${item.slot} · ${item.desc}</span>`;let b=document.createElement('button');b.textContent='장착';b.onclick=()=>{let old=equipped[item.slot];equipped[item.slot]=item;inventory=inventory.filter(x=>x.id!==item.id);if(old)inventory.push(old);renderInventory();let s=stats();player.maxHp=s.maxHp;player.hp=Math.min(player.hp,player.maxHp);updateHud()};d.append(label,b);it.appendChild(d)}
 }
-function dropGear(){if(Math.random()>.24)return;let choices=gear.filter(g=>!inventory.some(i=>i.id===g.id)&&!Object.values(equipped).some(i=>i&&i.id===g.id));if(!choices.length)return;let item={...choices[Math.floor(Math.random()*choices.length)]};inventory.push(item);showToast('장비 획득: '+item.name);if($('inventory').style.display==='block')renderInventory()}
+
+// 일반~전설 장비 드롭 + 극악 확률 고대 장비 드롭
+function dropGear(isBoss=false,isElite=false){
+ const ownedIds=new Set([...inventory.map(i=>i.id),...Object.values(equipped).filter(Boolean).map(i=>i.id)]);
+
+ // 1) 고대 장비 판정 (일반 1.5%, 정예 4%, 보스 12%)
+ const ancientChance=isBoss?0.12:isElite?0.04:0.015;
+ if(Math.random()<ancientChance){
+  const ancients=gear.filter(g=>g.rarity==='ancient'&&!ownedIds.has(g.id));
+  if(ancients.length){
+   const item={...ancients[Math.floor(Math.random()*ancients.length)]};
+   inventory.push(item);
+   showToast('🔥 초희귀 고대 장비 획득: '+item.name);
+   if($('inventory').style.display==='block')renderInventory();
+   return;
+  }
+ }
+
+ // 2) 일반~전설 장비 판정
+ const baseChance=isBoss?0.9:isElite?0.45:0.24;
+ if(Math.random()>baseChance)return;
+ let choices=gear.filter(g=>g.rarity!=='ancient'&&!ownedIds.has(g.id));
+ if(!choices.length)return;
+ let item={...choices[Math.floor(Math.random()*choices.length)]};
+ inventory.push(item);
+ showToast('장비 획득: '+item.name);
+ if($('inventory').style.display==='block')renderInventory();
+}
 
 async function connectCamera(){
  try{
@@ -175,25 +219,26 @@ async function connectCamera(){
    baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},
    runningMode:'VIDEO',numHands:2
   });
-  handMode=true;setStatus('연결 완료! 거울 화면 기준 왼쪽 손(왼손)은 이동, 오른쪽 손(오른손)은 공격/스킬이야.');$('cameraBtn').textContent='웹캠 연결됨'
+  handMode=true;setStatus('연결 완료! 왼손으로 이동, 오른손 검지(공격)·주먹(스킬1)·브이(스킬2)·보(방어)를 사용해.');$('cameraBtn').textContent='웹캠 연결됨'
  }catch(e){console.error(e);setStatus('웹캠 연결 실패. localhost/HTTPS와 카메라 권한을 확인해 줘.')}
 }
 $('cameraBtn').onclick=connectCamera;
 
 function dist3(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 
-// 손목(0)에서 각 손가락 끝(tip)과 중간 관절(pip)까지의 거리를 비교해 접힘/펴짐을 정확히 판정
 function handGesture(lm){
  const wrist=lm[0];
  const fingerPairs=[[8,6],[12,10],[16,14],[20,18]]; // 검지, 중지, 약지, 소지
  const extended=fingerPairs.map(([tip,pip])=>dist3(lm[tip],wrist)>dist3(lm[pip],wrist)*1.12);
  const extendedCount=extended.filter(Boolean).length;
 
- // 1) 주먹: 네 손가락이 모두 접힘 (스킬 발동)
- if(extendedCount===0)return'skill';
- // 2) 검지만 펼침: 검지는 펴지고 나머지 3손가락은 접힘 (기본 공격)
+ // 1) 주먹: 모두 접힘 -> 스킬 1
+ if(extendedCount===0)return'skill1';
+ // 2) 검지만 펼침 -> 기본 공격
  if(extended[0]&&!extended[1]&&!extended[2]&&!extended[3])return'fire';
- // 3) 손바닥 펼침: 4손가락 모두 펴짐 (방어)
+ // 3) 브이(V): 검지와 중지만 펼침 -> 스킬 2
+ if(extended[0]&&extended[1]&&!extended[2]&&!extended[3])return'skill2';
+ // 4) 손바닥 펼침: 4손가락 모두 펴짐 -> 방어
  if(extendedCount>=4)return'shield';
  return'idle';
 }
@@ -209,9 +254,8 @@ function drawCamDebug(){
    camCtx.fill();
   }
  };
- // video가 scaleX(-1)로 미러링되어 있으므로 camCanvas도 CSS scaleX(-1)로 동일 좌표계에 그려짐
- drawPoints(leftHand,'#56d7ff');  // 왼손: 하늘색 점
- drawPoints(rightHand,'#ffd778'); // 오른손: 금색 점
+ drawPoints(leftHand,'#56d7ff');
+ drawPoints(rightHand,'#ffd778');
 }
 
 function detectHands(now){
@@ -223,13 +267,9 @@ function detectHands(now){
  const lms=res.landmarks||[];
  const hands=res.handedness||[];
 
- // MediaPipe는 원본(비반전) 웹캠 프레임을 기준으로 좌/우를 판정하므로
- // 거울 화면(scaleX(-1))에서 사용자의 실제 왼손은 화면 왼쪽(x가 큰 쪽, 1-x가 작은 쪽)에 위치함.
- // handedness 라벨과 화면 위치(1-x)를 함께 고려해 정확히 왼손/오른손을 매핑!
  let candidates=lms.map((lm,i)=>{
   let rawLabel=(hands[i]?.[0]?.categoryName||'').toLowerCase();
-  // 원본 영상 기준: 사용자의 왼손은 카메라 시점에서 오른쪽(lm[0].x > 0.5), handedness는 'Left'로 반환됨
-  let mirrorX=1-lm[9].x; // 거울 화면 기준 X좌표 (0: 왼쪽 = 왼손, 1: 오른쪽 = 오른손)
+  let mirrorX=1-lm[9].x;
   let isLeftByLabel=(rawLabel==='left');
   return {lm,mirrorX,isLeftByLabel};
  });
@@ -241,7 +281,6 @@ function detectHands(now){
   if(isLeft)leftHand=c.lm;
   else rightHand=c.lm;
  }else if(candidates.length>=2){
-  // 두 손이 모두 인식될 때는 거울 화면 기준 더 왼쪽(mirrorX가 작은 쪽)이 왼손, 오른쪽이 오른손
   candidates.sort((a,b)=>a.mirrorX-b.mirrorX);
   if(!swapHands){
    leftHand=candidates[0].lm;
@@ -254,25 +293,24 @@ function detectHands(now){
 
  drawCamDebug();
 
- // 1) 왼손 -> 캐릭터 이동
  if(leftHand){
-  let p=leftHand[9]; // 손바닥 중앙
+  let p=leftHand[9];
   let tx=(1-p.x)*W;
   let ty=p.y*H;
   player.x+=(clamp(tx,35,W-35)-player.x)*0.28;
   player.y+=(clamp(ty,45,H-40)-player.y)*0.28;
  }
 
- // 2) 오른손 -> 조준 및 동작별 공격/스킬/방어
  if(rightHand){
   aim.x=clamp((1-rightHand[8].x)*W,20,W-20);
   aim.y=clamp(rightHand[8].y*H,20,H-20);
   let g=handGesture(rightHand);
-  gesture=g==='fire'?'☝ 검지 (기본공격)':g==='shield'?'✋ 손바닥 (방어)':g==='skill'?'✊ 주먹 ('+classes[selected].skill+')':'대기';
+  gesture=g==='fire'?'☝ 검지 (기본공격)':g==='shield'?'✋ 손바닥 (방어)':g==='skill1'?'✊ 주먹 ('+classes[selected].skill+')':g==='skill2'?'✌️ 브이 ('+classes[selected].skill2+')':'대기';
 
-  if(g==='fire')shoot(); // 검지를 펴고 있으면 쿨타임마다 발사
+  if(g==='fire')shoot();
   if(g==='shield')player.shield=0.2;
-  if(g==='skill'&&player.skillCd<=0)useSkill();
+  if(g==='skill1'&&player.skillCd<=0)useSkill();
+  if(g==='skill2'&&player.skill2Cd<=0)useSkill2();
  }else{
   gesture=leftHand?'왼손 인식됨 (오른손 대기)':'양손을 카메라에 보여주세요';
  }
@@ -285,13 +323,13 @@ function shoot(){
  for(let i=0;i<count;i++){
   let offset=count>1?(i-(count-1)/2)*c.spread:0;
   let angle=baseAngle+offset;
-  let speed=selected==='archer'?720:selected==='warrior'?540:620;
+  let speed=selected==='archer'?740:selected==='warrior'?550:640;
   shots.push({
    x:player.x,y:player.y-8,
    vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
    life:selected==='warrior'?0.45:1.7,
    damage:s.damage,
-   r:selected==='warrior'?11:7,
+   r:selected==='warrior'?12:7,
    penetrate:c.penetrate,
    color:c.shotColor
   });
@@ -303,13 +341,11 @@ function addSkillWave(x,y,radius,color){
  skillWaves.push({x,y,radius,color,life:0.45,maxLife:0.45});
 }
 
+// 직업 고유 스킬 1 (주먹 / E)
 function useSkill(){
  if(!running||paused||gameOver||player.skillCd>0)return;
  let c=classes[selected];
  player.skillCd=c.skillCd;
- player.skillFx=0.65;
- player.skillMaxFx=0.65;
- player.skillRadius=c.skillRadius;
  showToast(`${c.icon} ${c.skill}!`);
 
  if(selected==='mage'){
@@ -327,9 +363,9 @@ function useSkill(){
  }else if(selected==='archer'){
   let cx=clamp(aim.x,80,W-80),cy=clamp(aim.y,80,H-80);
   addSkillWave(cx,cy,c.skillRadius,c.fxColor);
-  for(let i=0;i<16;i++){
+  for(let i=0;i<18;i++){
    let x=cx+rand(-115,115),y=cy+rand(-75,75);
-   shots.push({x,y:y-270,vx:rand(-20,20),vy:560,life:1.0,damage:safeDamage(c.skillDmg),r:6,penetrate:true,color:c.shotColor});
+   shots.push({x,y:y-270,vx:rand(-20,20),vy:580,life:1.0,damage:safeDamage(c.skillDmg),r:6,penetrate:true,color:c.shotColor});
   }
   for(let i=0;i<30;i++){let a=Math.random()*Math.PI*2,v=rand(60,220);particles.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5,color:c.fxColor})}
  }else if(selected==='assassin'){
@@ -341,30 +377,126 @@ function useSkill(){
   for(let i=0;i<28;i++)particles.push({x:ox,y:oy,vx:rand(-160,160),vy:rand(-160,160),life:.55,color:'#9d4edd'});
   burstParticles(c.fxColor,45);
  }else if(selected==='paladin'){
-  player.hp=Math.min(player.maxHp,player.hp+55);
+  player.hp=Math.min(player.maxHp,player.hp+65);
   player.shield=3.0;
   addSkillWave(player.x,player.y,c.skillRadius,c.fxColor);
   for(let e of enemies){
    let dx=e.x-player.x,dy=e.y-player.y,l=Math.hypot(dx,dy)||1;
-   if(l<c.skillRadius){e.hp-=safeDamage(c.skillDmg);e.x+=dx/l*75;e.y+=dy/l*75}
+   if(l<c.skillRadius){e.hp-=safeDamage(c.skillDmg);e.x+=dx/l*80;e.y+=dy/l*80}
   }
   burstParticles(c.fxColor,70);
  }
  updateHud();
 }
 
-function safeDamage(n){return n+stats().damage*.35}
+// 직업 고유 스킬 2 (브이 V / Q)
+function useSkill2(){
+ if(!running||paused||gameOver||player.skill2Cd>0)return;
+ let c=classes[selected];
+ player.skill2Cd=c.skill2Cd;
+ showToast(`⚡ ${c.skill2}!`);
+
+ if(selected==='mage'){
+  // 메테오 낙하: 조준 위치에 거대 운석 낙하 후 대폭발
+  let cx=clamp(aim.x,70,W-70),cy=clamp(aim.y,70,H-70);
+  meteors.push({x:cx+140,y:cy-320,tx:cx,ty:cy,timer:0.45,maxTimer:0.45,radius:c.skill2Radius,damage:safeDamage(c.skill2Dmg),color:'#ff6b4a'});
+ }else if(selected==='warrior'){
+  // 대지 분쇄: 주변 넓은 범위 적을 플레이어 쪽으로 끌어당기며 대지 폭발 피해
+  addSkillWave(player.x,player.y,c.skill2Radius,'#ff5938');
+  for(let e of enemies){
+   let dx=player.x-e.x,dy=player.y-e.y,l=Math.hypot(dx,dy)||1;
+   if(l<c.skill2Radius){
+    e.hp-=safeDamage(c.skill2Dmg);
+    e.x+=dx/l*Math.min(110,l*0.65);
+    e.y+=dy/l*Math.min(110,l*0.65);
+   }
+  }
+  burstParticles('#ff5938',95);
+ }else if(selected==='archer'){
+  // 폭풍 화살: 전방위 16방향 관통 화살 발사
+  addSkillWave(player.x,player.y,c.skill2Radius,'#56f0a5');
+  for(let i=0;i<16;i++){
+   let ang=(Math.PI*2/16)*i;
+   shots.push({x:player.x,y:player.y,vx:Math.cos(ang)*780,vy:Math.sin(ang)*780,life:1.2,damage:safeDamage(c.skill2Dmg),r:8,penetrate:true,color:'#56f0a5'});
+  }
+  burstParticles('#56f0a5',50);
+ }else if(selected==='assassin'){
+  // 암살 표식: 현재 체력이 가장 높은 적(보스 우선) 뒤로 순간이동해 치명타
+  if(enemies.length){
+   let target=enemies.reduce((best,cur)=>cur.hp>best.hp?cur:best,enemies[0]);
+   let ox=player.x,oy=player.y;
+   player.x=clamp(target.x,35,W-35);
+   player.y=clamp(target.y-target.r-22,40,H-40);
+   player.invuln=1.0;
+   addSkillWave(player.x,player.y,c.skill2Radius,'#ff47b6');
+   for(let e of enemies)if(Math.hypot(e.x-player.x,e.y-player.y)<c.skill2Radius)e.hp-=safeDamage(c.skill2Dmg);
+   for(let i=0;i<35;i++)particles.push({x:ox,y:oy,vx:rand(-180,180),vy:rand(-180,180),life:.6,color:'#ff47b6'});
+   burstParticles('#ff47b6',65);
+  }
+ }else if(selected==='paladin'){
+  // 천벌의 빛: 조준 위치에 신성 광선 폭격 + 3초 무적 보호막 + 체력 대폭 회복
+  let cx=clamp(aim.x,60,W-60),cy=clamp(aim.y,60,H-60);
+  player.hp=Math.min(player.maxHp,player.hp+90);
+  player.shield=3.2;
+  addSkillWave(cx,cy,c.skill2Radius,'#fff078');
+  for(let e of enemies)if(Math.hypot(e.x-cx,e.y-cy)<c.skill2Radius)e.hp-=safeDamage(c.skill2Dmg);
+  for(let i=0;i<75;i++){let a=Math.random()*Math.PI*2,v=rand(70,320);particles.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.7,color:'#fff078'})}
+ }
+ updateHud();
+}
+
+function safeDamage(n){return n+stats().damage*.45}
 function burstParticles(color,n){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,v=rand(70,310);particles.push({x:player.x,y:player.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.65,color})}}
-function spawnEnemy(){let boss=wave%10===0&&waveSpawned===0,types=Object.keys(monsters).filter(k=>k!=='dragon'&&(['slime','goblin','skeleton'].includes(k)||wave>=3));let type=boss?'dragon':types[Math.floor(Math.random()*types.length)],m=monsters[type],scale=1+wave*.12;enemies.push({type,x:rand(55,W-55),y:-60,hp:m.hp*scale,maxHp:m.hp*scale,r:m.r,speed:m.speed+wave*1.5,damage:m.damage,color:m.color,xp:m.xp,boss:!!m.boss});waveSpawned++}
-function nextWave(){wave++;waveSpawned=0;waveTotal=wave%10===0?1:Math.min(7+wave*2,32);spawnTimer=1.4;player.hp=Math.min(player.maxHp,player.hp+14);showToast(wave%10===0?'⚠ 보스 웨이브!':'WAVE '+wave);updateHud()}
-function gainXp(n){xp+=n;while(xp>=xpNeed){xp-=xpNeed;level++;xpNeed=Math.floor(xpNeed*1.32);player.maxHp+=7;player.hp=Math.min(player.maxHp,player.hp+22);showToast('LEVEL UP!')}updateHud()}
+
+// 웨이브별 일반·정예·보스 스폰 로직
+function spawnEnemy(){
+ const isBossWave=(wave%10===0);
+ if(isBossWave&&waveSpawned===0){
+  const bossType=(wave%20===0)?'abysslord':'dragon';
+  const m=monsters[bossType];
+  const scale=1+(wave/10-1)*0.65;
+  enemies.push({type:bossType,x:W/2,y:-70,hp:m.hp*scale,maxHp:m.hp*scale,r:m.r,speed:m.speed,damage:m.damage+wave,color:m.color,xp:m.xp,boss:true,elite:false,ranged:!!m.ranged,shootCd:2.2});
+  waveSpawned++;
+  return;
+ }
+
+ // 일반 웨이브 구성: 웨이브가 오를수록 중간중간 강력한 정예 몬스터 혼합 등장
+ let pool=['slime','goblin','skeleton'];
+ if(wave>=3)pool.push('wraith','golem');
+ if(wave>=4&&Math.random()<0.25)pool=['hellhound'];
+ if(wave>=6&&Math.random()<0.22)pool=['darkknight'];
+ if(wave>=8&&Math.random()<0.20)pool=['abysspriest'];
+
+ let type=pool[Math.floor(Math.random()*pool.length)];
+ let m=monsters[type];
+ let scale=1+wave*0.14;
+ enemies.push({
+  type,x:rand(55,W-55),y:-60,
+  hp:m.hp*scale,maxHp:m.hp*scale,
+  r:m.r,speed:m.speed+Math.min(45,wave*1.6),
+  damage:Math.round(m.damage*(1+wave*0.04)),
+  color:m.color,xp:m.xp,
+  boss:false,elite:!!m.elite,ranged:!!m.ranged,shootCd:rand(1.8,3.0)
+ });
+ waveSpawned++;
+}
+
+function nextWave(){
+ wave++;waveSpawned=0;
+ waveTotal=wave%10===0?1:Math.min(8+wave*2,36);
+ spawnTimer=1.3;
+ player.hp=Math.min(player.maxHp,player.hp+18);
+ showToast(wave%10===0?`⚠ WAVE ${wave} 보스 출현!`:'WAVE '+wave);
+ updateHud();
+}
+
+function gainXp(n){xp+=n;while(xp>=xpNeed){xp-=xpNeed;level++;xpNeed=Math.floor(xpNeed*1.32);player.maxHp+=9;player.hp=Math.min(player.maxHp,player.hp+28);showToast('LEVEL UP!')}updateHud()}
 function hurt(n){if(player.shield>0||player.invuln>0)return;let dmg=Math.max(1,n-stats().defense);player.hp-=dmg;player.invuln=.55;if(player.hp<=0)endGame();updateHud()}
 function endGame(){running=false;gameOver=true;paused=false;$('overlay').style.display='grid';$('modal').innerHTML=`<h2>모험 종료</h2><p>도달 웨이브 <b>${wave}</b> · 레벨 <b>${level}</b><br>처치한 몬스터 <b>${kills}</b></p><button id="again">다시 도전</button>`;$('again').onclick=resetGame}
 
 function update(dt,now){
  if(handMode)detectHands(now);
  let s=stats();
- // 웹캠 연결 후에도 왼손이 화면에 안 잡히면 키보드 WASD/화살표로 보조 이동 가능
  if(!handMode||!leftHand){
   let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);
   if(dx!==0||dy!==0){
@@ -376,14 +508,88 @@ function update(dt,now){
  player.shield=Math.max(0,player.shield-dt);
  player.invuln=Math.max(0,player.invuln-dt);
  player.skillCd=Math.max(0,player.skillCd-dt);
- player.skillFx=Math.max(0,player.skillFx-dt);
+ player.skill2Cd=Math.max(0,player.skill2Cd-dt);
  fireTimer=Math.max(0,fireTimer-dt);
 
- spawnTimer-=dt;if(waveSpawned<waveTotal&&spawnTimer<=0){spawnEnemy();spawnTimer=wave%10===0?99:Math.max(.5,1.45-wave*.025)}
- for(let e of enemies){let dx=player.x-e.x,dy=player.y-e.y,l=Math.hypot(dx,dy)||1;e.x+=dx/l*e.speed*dt;e.y+=dy/l*e.speed*dt;if(l<e.r+20){hurt(e.damage);e.y=-100;e.hp=0}}
- for(let sh of shots){sh.x+=sh.vx*dt;sh.y+=sh.vy*dt;sh.life-=dt;for(let e of enemies){if(e.hp>0&&Math.hypot(sh.x-e.x,sh.y-e.y)<e.r+sh.r){e.hp-=sh.damage;if(!sh.penetrate){sh.life=0;break}}}}
+ spawnTimer-=dt;
+ if(waveSpawned<waveTotal&&spawnTimer<=0){
+  spawnEnemy();
+  spawnTimer=wave%10===0?99:Math.max(.45,1.4-wave*.025);
+ }
+
+ // 메테오 낙하 처리
+ for(let m of meteors){
+  m.timer-=dt;
+  if(m.timer<=0){
+   addSkillWave(m.tx,m.ty,m.radius,m.color);
+   for(let e of enemies)if(Math.hypot(e.x-m.tx,e.y-m.ty)<m.radius)e.hp-=m.damage;
+   for(let i=0;i<85;i++){let a=Math.random()*Math.PI*2,v=rand(90,380);particles.push({x:m.tx,y:m.ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.75,color:m.color})}
+  }
+ }
+ meteors=meteors.filter(m=>m.timer>0);
+
+ // 적 이동 및 원거리 공격
+ for(let e of enemies){
+  let dx=player.x-e.x,dy=player.y-e.y,l=Math.hypot(dx,dy)||1;
+  e.x+=dx/l*e.speed*dt;
+  e.y+=dy/l*e.speed*dt;
+  if(e.ranged){
+   e.shootCd-=dt;
+   if(e.shootCd<=0){
+    e.shootCd=e.boss?1.6:2.6;
+    let count=e.boss?3:1;
+    for(let i=0;i<count;i++){
+     let ang=Math.atan2(dy,dx)+(count>1?(i-1)*0.22:0);
+     enemyShots.push({x:e.x,y:e.y,vx:Math.cos(ang)*280,vy:Math.sin(ang)*280,r:e.boss?9:6,damage:Math.round(e.damage*0.75),life:3.2,color:e.color});
+    }
+   }
+  }
+  if(l<e.r+20){
+   hurt(e.damage);
+   if(!e.boss){e.y=-100;e.hp=0;}
+  }
+ }
+
+ // 플레이어 투사체
+ for(let sh of shots){
+  sh.x+=sh.vx*dt;sh.y+=sh.vy*dt;sh.life-=dt;
+  for(let e of enemies){
+   if(e.hp>0&&Math.hypot(sh.x-e.x,sh.y-e.y)<e.r+sh.r){
+    e.hp-=sh.damage;
+    if(!sh.penetrate){sh.life=0;break}
+   }
+  }
+ }
  shots=shots.filter(s=>s.life>0&&s.x>-30&&s.x<W+30&&s.y>-30&&s.y<H+30);
- enemies=enemies.filter(e=>{if(e.hp<=0){kills++;gainXp(e.xp);if(e.boss){showToast('보스 격파!');dropGear();dropGear()}else dropGear();for(let i=0;i<12;i++)particles.push({x:e.x,y:e.y,vx:rand(-120,120),vy:rand(-120,120),life:.5,color:e.color});return false}return true});
+
+ // 적 원거리 투사체
+ for(let es of enemyShots){
+  es.x+=es.vx*dt;es.y+=es.vy*dt;es.life-=dt;
+  if(Math.hypot(es.x-player.x,es.y-player.y)<es.r+16){
+   hurt(es.damage);
+   es.life=0;
+  }
+ }
+ enemyShots=enemyShots.filter(s=>s.life>0&&s.x>-30&&s.x<W+30&&s.y>-30&&s.y<H+30);
+
+ // 적 처치 및 보상 드롭
+ enemies=enemies.filter(e=>{
+  if(e.hp<=0){
+   kills++;
+   gainXp(e.xp);
+   if(e.boss){
+    showToast(`👑 ${monsters[e.type].name} 격파!`);
+    dropGear(true,false);
+    dropGear(true,false);
+   }else{
+    dropGear(false,e.elite);
+   }
+   for(let i=0;i<(e.boss?45:e.elite?22:12);i++)particles.push({x:e.x,y:e.y,vx:rand(-150,150),vy:rand(-150,150),life:.55,color:e.color});
+   return false;
+  }
+  return true;
+ });
+
  for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;p.life-=dt}particles=particles.filter(p=>p.life>0);
  for(let w of skillWaves)w.life-=dt;skillWaves=skillWaves.filter(w=>w.life>0);
  toastTime=Math.max(0,toastTime-dt);
@@ -413,8 +619,20 @@ function draw(){
   ctx.restore();
  }
 
- // 플레이어 렌더링
+ // 낙하 중인 메테오 렌더링
+ for(let m of meteors){
+  let t=1-(m.timer/m.maxTimer);
+  let cx=m.x+(m.tx-m.x)*t,cy=m.y+(m.ty-m.y)*t;
+  ctx.save();
+  ctx.strokeStyle='#ff6b4a66';ctx.lineWidth=2;ctx.beginPath();ctx.arc(m.tx,m.ty,m.radius*t,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#ff884d';ctx.shadowColor='#ff4500';ctx.shadowBlur=25;ctx.beginPath();ctx.arc(cx,cy,24,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ }
+
+ // 플레이어 렌더링 (고대 장비 장착 시 붉은 오라)
+ const hasAncient=Object.values(equipped).some(i=>i&&i.rarity==='ancient');
  ctx.save();ctx.translate(player.x,player.y);
+ if(hasAncient){ctx.strokeStyle='#ff4d6d88';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,29,0,Math.PI*2);ctx.stroke()}
  if(player.shield>0){ctx.strokeStyle='#7be7ff';ctx.lineWidth=5;ctx.shadowColor='#55dfff';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(0,0,42,0,Math.PI*2);ctx.stroke()}
  ctx.shadowColor=classes[selected].fxColor;ctx.shadowBlur=20;ctx.fillStyle=classes[selected].color;
  ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();
@@ -422,25 +640,55 @@ function draw(){
  ctx.restore();
 
  // 적 렌더링
- for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.shadowBlur=18;ctx.shadowColor=e.color;ctx.fillStyle=e.color;ctx.beginPath();if(e.boss){ctx.moveTo(0,-e.r);ctx.lineTo(e.r*.8,-e.r*.4);ctx.lineTo(e.r,e.r*.6);ctx.lineTo(0,e.r);ctx.lineTo(-e.r,e.r*.6);ctx.lineTo(-e.r*.8,-e.r*.4);ctx.closePath()}else ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff0d5';ctx.beginPath();ctx.arc(-e.r*.3,-3,3,0,7);ctx.arc(e.r*.3,-3,3,0,7);ctx.fill();ctx.fillStyle='#321c39';ctx.fillRect(-e.r,-e.r-12,e.r*2,5);ctx.fillStyle='#ff668b';ctx.fillRect(-e.r,-e.r-12,e.r*2*clamp(e.hp/e.maxHp,0,1),5);ctx.restore()}
+ for(let e of enemies){
+  ctx.save();ctx.translate(e.x,e.y);
+  ctx.shadowBlur=e.boss?28:e.elite?20:14;ctx.shadowColor=e.color;ctx.fillStyle=e.color;
+  ctx.beginPath();
+  if(e.boss){
+   ctx.moveTo(0,-e.r);ctx.lineTo(e.r*.85,-e.r*.4);ctx.lineTo(e.r,e.r*.6);ctx.lineTo(0,e.r);ctx.lineTo(-e.r,e.r*.6);ctx.lineTo(-e.r*.85,-e.r*.4);ctx.closePath();
+  }else if(e.elite){
+   // 정예 몬스터는 다이아몬드/육각 테두리 강조
+   for(let i=0;i<6;i++){let a=Math.PI/3*i;i===0?ctx.moveTo(Math.cos(a)*e.r,Math.sin(a)*e.r):ctx.lineTo(Math.cos(a)*e.r,Math.sin(a)*e.r)}
+   ctx.closePath();
+  }else{
+   ctx.arc(0,0,e.r,0,Math.PI*2);
+  }
+  ctx.fill();
+  if(e.elite){ctx.strokeStyle='#ffd778';ctx.lineWidth=2;ctx.stroke()}
+  ctx.fillStyle='#fff0d5';ctx.beginPath();ctx.arc(-e.r*.3,-3,3,0,7);ctx.arc(e.r*.3,-3,3,0,7);ctx.fill();
+  ctx.fillStyle='#321c39';ctx.fillRect(-e.r,-e.r-12,e.r*2,5);
+  ctx.fillStyle=e.boss?'#ff3b6b':e.elite?'#ffb74d':'#ff668b';
+  ctx.fillRect(-e.r,-e.r-12,e.r*2*clamp(e.hp/e.maxHp,0,1),5);
+  ctx.restore();
+ }
 
  // 투사체 렌더링
- for(let sh of shots){ctx.fillStyle=sh.color||'#ffe2a1';ctx.shadowColor=sh.color||'#ffb85c';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(sh.x,sh.y,sh.r,0,7);ctx.fill()}ctx.shadowBlur=0;
+ for(let sh of shots){ctx.fillStyle=sh.color||'#ffe2a1';ctx.shadowColor=sh.color||'#ffb85c';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(sh.x,sh.y,sh.r,0,7);ctx.fill()}
+ for(let es of enemyShots){ctx.fillStyle=es.color;ctx.shadowColor=es.color;ctx.shadowBlur=14;ctx.beginPath();ctx.arc(es.x,es.y,es.r,0,7);ctx.fill()}
+ ctx.shadowBlur=0;
  for(let p of particles){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,7);ctx.fill()}ctx.globalAlpha=1;
 
  // 조준선
  ctx.strokeStyle='#8ceaff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(aim.x,aim.y,10,0,7);ctx.moveTo(aim.x-15,aim.y);ctx.lineTo(aim.x+15,aim.y);ctx.moveTo(aim.x,aim.y-15);ctx.lineTo(aim.x,aim.y+15);ctx.stroke();
 
- ctx.fillStyle='#e7edff';ctx.font='15px system-ui';
- ctx.fillText(`직업: ${classes[selected].name}  |  왼손(이동): ${leftHand?'인식됨':'대기'}  |  오른손: ${gesture}`,18,28);
- ctx.fillText('고유 스킬: '+classes[selected].skill+'  '+(player.skillCd>0?player.skillCd.toFixed(1)+'초':'준비 완료'),18,51);
+ // 상단 HUD 텍스트 (스킬 1 & 스킬 2 쿨타임 표시)
+ ctx.fillStyle='#e7edff';ctx.font='14px system-ui';
+ ctx.fillText(`직업: ${classes[selected].name}  |  왼손(이동): ${leftHand?'인식됨':'대기'}  |  오른손: ${gesture}`,18,26);
+ ctx.fillText(`✊ 스킬1 [${classes[selected].skill}]: ${player.skillCd>0?player.skillCd.toFixed(1)+'초':'준비 완료'}   |   ✌️ 스킬2 [${classes[selected].skill2}]: ${player.skill2Cd>0?player.skill2Cd.toFixed(1)+'초':'준비 완료'}`,18,48);
 
- if(toastTime>0){ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillStyle='#ffe08a';ctx.shadowColor='#ffb84d';ctx.shadowBlur=18;ctx.fillText(toastText,W/2,90);ctx.shadowBlur=0;ctx.textAlign='left'}
+ if(toastTime>0){ctx.textAlign='center';ctx.font='bold 28px system-ui';ctx.fillStyle='#ffe08a';ctx.shadowColor='#ffb84d';ctx.shadowBlur=18;ctx.fillText(toastText,W/2,90);ctx.shadowBlur=0;ctx.textAlign='left'}
  if(paused){ctx.fillStyle='#050817aa';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 38px system-ui';ctx.fillText('PAUSED',W/2,H/2);ctx.textAlign='left'}
 }
 
 function loop(now){if(!running||paused)return;let dt=Math.min(.033,(now-lastFrame)/1000);lastFrame=now;update(dt,now);draw();requestAnimationFrame(loop)}
 canvas.addEventListener('pointermove',e=>{let r=canvas.getBoundingClientRect();aim.x=(e.clientX-r.left)/r.width*W;aim.y=(e.clientY-r.top)/r.height*H});canvas.addEventListener('pointerdown',()=>{mouseDown=true;shoot()});window.addEventListener('pointerup',()=>mouseDown=false);
-window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.code==='Space'){e.preventDefault();player.shield=.3}if(e.key.toLowerCase()==='e'&&player.skillCd<=0)useSkill();if(e.key==='Escape'&&running)$('pauseBtn').click()});window.addEventListener('keyup',e=>keys[e.key]=false);
+window.addEventListener('keydown',e=>{
+ keys[e.key]=true;
+ if(e.code==='Space'){e.preventDefault();player.shield=.3}
+ if(e.key.toLowerCase()==='e'&&player.skillCd<=0)useSkill();
+ if(e.key.toLowerCase()==='q'&&player.skill2Cd<=0)useSkill2();
+ if(e.key==='Escape'&&running)$('pauseBtn').click()
+});
+window.addEventListener('keyup',e=>keys[e.key]=false);
 draw();updateHud();renderInventory();
 </script></body></html>
