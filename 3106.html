@@ -3,259 +3,183 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>손끝으로 탈출하라! - MediaPipe</title>
+<title>마법사의 손끝 - Hand Magic Arena</title>
 <style>
-:root{--bg:#f5f1ff;--ink:#302b42;--purple:#8067d8;--mint:#9ce2cb;--pink:#ffb8cf}
-*{box-sizing:border-box}
-body{margin:0;padding:22px;background:linear-gradient(135deg,#f7f2ff,#e9f8f3);font-family:system-ui,"Noto Sans KR",sans-serif;color:var(--ink)}
-.wrap{max-width:1050px;margin:auto}
-header{text-align:center;margin:6px 0 18px}
-h1{font-size:clamp(26px,4vw,38px);margin:0 0 5px}
-header p{margin:0;color:#777087}
-.panel{background:#ffffffd9;border:1px solid #e8e0f5;border-radius:22px;padding:16px;box-shadow:0 12px 35px #44336a10}
-.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
-button{border:0;border-radius:999px;padding:11px 18px;background:var(--purple);color:white;font-weight:750;font-size:14px;cursor:pointer}
-button.alt{background:#e9e4f7;color:#554b70}
-button:disabled{opacity:.5;cursor:not-allowed}
-.status{text-align:center;min-height:24px;color:#6d6479;font-size:14px;margin:6px 0 12px}
-.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 2px 10px;font-weight:700}
-.hud span{background:#f1edfb;padding:8px 12px;border-radius:12px;font-size:14px}
-.game-area{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,.8fr);gap:14px}
-canvas{display:block;width:100%;height:auto;background:#fcfbff;border-radius:16px;border:1px solid #e6e0ef;touch-action:none}
-.side{background:#f8f6fc;border-radius:16px;padding:14px}
-.side h3{margin:2px 0 10px}
-.side p{font-size:14px;line-height:1.65;color:#6d6577}
-.video-box{position:relative;aspect-ratio:4/3;background:#252333;border-radius:12px;overflow:hidden;margin-top:10px}
-video,.hand-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-.hand-canvas{pointer-events:none}
-.tip{font-size:12px;color:#8b8492;text-align:center;margin:12px 0 0}
-@media(max-width:760px){body{padding:10px}.panel{padding:11px}.game-area{grid-template-columns:1fr}.side{order:2}.hud span{font-size:12px;padding:7px 9px}}
+:root{--bg:#080d20;--panel:#121a35;--cyan:#76eaff;--gold:#ffd77a;--pink:#ff7bb8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1b2850 0,#080d20 60%);color:#eef5ff;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;min-height:100vh}
+main{max-width:1120px;margin:auto;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,38px);margin:4px 0;color:#fff;text-shadow:0 0 20px #6adfff}
+.sub{color:#aebcda;font-size:14px}
+.hud{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.stat{background:#121a35;border:1px solid #29375e;border-radius:12px;padding:9px 14px;min-width:100px}
+.stat small{display:block;color:#91a4cc;font-size:11px}.stat b{font-size:20px}
+.arena-wrap{position:relative;border:1px solid #344875;border-radius:18px;overflow:hidden;box-shadow:0 20px 60px #0008;background:#080d20}
+canvas#game{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#060a18c9;text-align:center;padding:20px}
+.overlay.hidden{display:none}.dialog{max-width:520px;background:#111a36;border:1px solid #4c6398;border-radius:18px;padding:24px;box-shadow:0 0 45px #3f83ff33}
+button{border:0;border-radius:10px;padding:11px 17px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#72e7ff,#8d9bff);color:#091329}
+button.secondary{background:#263455;color:#e8f1ff;border:1px solid #43577f}
+.controls{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;margin-top:14px}
+.panel{background:#111a33;border:1px solid #29375e;border-radius:14px;padding:14px}
+.panel h2{font-size:16px;margin:0 0 9px}.panel p{font-size:13px;color:#b8c5df;line-height:1.6;margin:6px 0}
+.gesture{display:flex;gap:9px;align-items:center;margin:8px 0}.emoji{font-size:25px;width:34px;text-align:center}
+#camera{width:100%;max-height:150px;object-fit:cover;border-radius:9px;background:#050914;transform:scaleX(-1)}
+#cameraStatus{font-size:12px;color:#aebcda;margin-top:6px}
+#handDot{position:absolute;right:12px;top:12px;background:#101a35d9;border:1px solid #405784;padding:6px 9px;border-radius:9px;font-size:12px}
+@media(max-width:700px){.controls{grid-template-columns:1fr}main{padding:10px}.stat{min-width:78px;padding:7px 10px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-<h1>🗝️ 손끝으로 탈출하라!</h1>
-<p>손가락으로 캐릭터를 움직여 열쇠를 찾고 미로를 탈출하세요.</p>
-</header>
-<section class="panel">
-<div class="controls">
-<button id="cameraBtn">📷 카메라 시작</button>
-<button id="restartBtn" class="alt">↻ 스테이지 다시 시작</button>
-<button id="nextBtn" class="alt" disabled>다음 스테이지 →</button>
-</div>
-<div class="status" id="status">카메라를 시작하거나 방향키로 게임을 시작해 보세요.</div>
-<div class="hud">
-<span id="stageText">스테이지 1</span>
-<span id="keyText">🔑 열쇠: 미획득</span>
-<span id="timeText">⏱ 0초</span>
-<span id="scoreText">⭐ 점수: 0</span>
-</div>
-<div class="game-area">
-<div><canvas id="game" width="640" height="480"></canvas></div>
-<aside class="side">
-<h3>🕹️ 조작 방법</h3>
-<p>① 카메라 시작을 누르고 손을 보여 주세요.<br>
-② <b>검지 손가락 끝</b>을 움직여 캐릭터를 조종해요.<br>
-③ 열쇠를 먼저 획득한 다음 출구로 가세요.<br>
-④ 벽에 닿으면 지나갈 수 없어요!</p>
-<h3>📷 손 인식 화면</h3>
-<div class="video-box">
-<video id="video" autoplay playsinline muted></video>
-<canvas id="handCanvas" class="hand-canvas" width="640" height="480"></canvas>
-</div>
-<p class="tip">카메라가 잘 보이도록 손을 화면 안에 유지해 주세요.</p>
-</aside>
-</div>
-<p class="tip">카메라를 사용할 수 없는 경우 키보드 방향키 또는 WASD로도 플레이할 수 있어요.</p>
+<main>
+<header><div><h1>✨ 마법사의 손끝</h1><div class="sub">손가락으로 주문을 외워 몬스터 웨이브를 막아내세요</div></div><button class="secondary" id="camBtn">📷 카메라 연결</button></header>
+<section class="hud">
+ <div class="stat"><small>WAVE</small><b id="wave">1</b></div><div class="stat"><small>점수</small><b id="score">0</b></div><div class="stat"><small>생명력</small><b id="hp">♥ ♥ ♥</b></div><div class="stat"><small>처치</small><b id="kills">0</b></div><div class="stat"><small>주문 에너지</small><b id="energy">100%</b></div>
 </section>
+<div class="arena-wrap">
+ <canvas id="game" width="960" height="540"></canvas><div id="handDot">손 인식 대기 중</div>
+ <div class="overlay" id="startOverlay"><div class="dialog"><h2>마법의 결계를 지켜라!</h2><p>카메라를 연결하고 손가락으로 주문을 사용하세요.<br>카메라 없이도 마우스/터치로 플레이할 수 있습니다.</p><button id="startBtn">게임 시작</button></div></div>
+ <div class="overlay hidden" id="endOverlay"><div class="dialog"><h2>마력 고갈…</h2><p id="endText">최종 점수 0</p><button id="againBtn">다시 도전</button></div></div>
 </div>
+<div class="controls">
+ <section class="panel"><h2>🖐️ 손동작 주문</h2>
+  <div class="gesture"><span class="emoji">☝️</span><p><b>검지 하나 펴기 — 번개</b><br>손끝 방향으로 가장 가까운 몬스터에게 번개 공격</p></div>
+  <div class="gesture"><span class="emoji">✌️</span><p><b>손가락 2개 — 얼음 창</b><br>가까운 적에게 피해를 주고 잠시 둔화 (에너지 12)</p></div>
+  <div class="gesture"><span class="emoji">🤟</span><p><b>손가락 3개 — 비전 탄막</b><br>가까운 적 최대 3마리 공격 (에너지 22)</p></div>
+  <div class="gesture"><span class="emoji">✋</span><p><b>손가락 4개 — 화염 폭발</b><br>주변 몬스터에게 광역 피해 (에너지 30)</p></div>
+  <div class="gesture"><span class="emoji">🖐️</span><p><b>손바닥 전체 — 유성우</b><br>화면의 모든 몬스터 공격 (에너지 55)</p></div>
+  <div class="gesture"><span class="emoji">✊</span><p><b>주먹 쥐기 — 보호막</b><br>잠시 몬스터의 공격을 막음 (에너지 20 소모)</p></div>
+  <p>주문 사이에는 대기시간이 있습니다. 손가락을 편 모양을 약 0.2초 유지하세요. 손 전체를 카메라에 넣고 배경과 손이 잘 구분되도록 해주세요.</p>
+ </section>
+ <section class="panel"><h2>📷 카메라 / 조작</h2><video id="camera" autoplay playsinline muted></video><div id="cameraStatus">카메라 미연결 · 마우스/터치로도 플레이할 수 있어요.</div><p>마우스/터치: 화면을 누르면 번개, 길게 누르면 화염 폭발.</p><p>MediaPipe 손 랜드마크를 이용한 브라우저 내 실시간 인식입니다. 카메라 사용은 브라우저 권한이 필요하며 HTTPS 또는 localhost에서 실행하세요.</p></section>
+</div>
+</main>
 <script type="module">
-import {FilesetResolver,HandLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
-const game=document.getElementById("game"),ctx=game.getContext("2d");
-const video=document.getElementById("video"),handCanvas=document.getElementById("handCanvas"),hctx=handCanvas.getContext("2d");
-const statusEl=document.getElementById("status"),cameraBtn=document.getElementById("cameraBtn");
-const restartBtn=document.getElementById("restartBtn"),nextBtn=document.getElementById("nextBtn");
-const stageText=document.getElementById("stageText"),keyText=document.getElementById("keyText");
-const timeText=document.getElementById("timeText"),scoreText=document.getElementById("scoreText");
-
-const TILE=40, COLS=16, ROWS=12;
-const maps=[
-[
-"################",
-"#S....#........#",
-"###..##.####...#",
-"#......#....#..#",
-"#.####...##.#..#",
-"#....#.#....#..#",
-"##.#.#.####.#..#",
-"#..#...#....#..#",
-"#.#####.##..#..#",
-"#.......#......#",
-"#..K....#....E.#",
-"################"
-],
-[
-"################",
-"#S...#.........#",
-"###..#.#######.#",
-"#....#.....#...#",
-"#.######.#.#.###",
-"#......#.#.#...#",
-"######.#.#.###.#",
-"#......#...#...#",
-"#.########.#.###",
-"#........#.....#",
-"#..K.....#....E#",
-"################"
-],
-[
-"################",
-"#S....#........#",
-"#.##..#.######.#",
-"#..#..#......#.#",
-"##.#.######..#.#",
-"#..#......#..#.#",
-"#.######..#..#.#",
-"#......#..#....#",
-"#.####.#..####.#",
-"#....#.#.......#",
-"#.K..#.......E.#",
-"################"
-]
-];
-let stage=0,map=[],player={x:1,y:1},key={x:3,y:10},exit={x:14,y:10};
-let hasKey=false,won=false,score=0,startTime=Date.now(),elapsed=0;
-let handLandmarker=null,stream=null,cameraRunning=false,lastVideoTime=-1;
-let target={x:1.5,y:1.5},lastMove=0;
-
-function loadStage(){
- map=maps[stage%maps.length].map(r=>r.split(""));
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
-  if(map[y][x]==="S"){player={x:x+.5,y:y+.5};map[y][x]="."}
-  if(map[y][x]==="K"){key={x:x+.5,y:y+.5};map[y][x]="."}
-  if(map[y][x]==="E"){exit={x:x+.5,y:y+.5};map[y][x]="."}
- }
- target={x:player.x,y:player.y};hasKey=false;won=false;startTime=Date.now();elapsed=0;
- nextBtn.disabled=true;updateHUD();draw();
- statusEl.textContent="검지 손가락을 움직여 열쇠를 찾아보세요!";
-}
-function updateHUD(){
- stageText.textContent=`스테이지 ${stage+1}`;
- keyText.textContent=hasKey?"🔑 열쇠: 획득!":"🔑 열쇠: 미획득";
- timeText.textContent=`⏱ ${elapsed}초`;
- scoreText.textContent=`⭐ 점수: ${score}`;
-}
-function wall(x,y){return !map[y]||map[y][x]==="#"}
-function move(dx,dy){
- if(won)return;
- const nx=player.x+dx,ny=player.y+dy;
- const tx=Math.floor(nx),ty=Math.floor(ny);
- if(wall(tx,ty))return;
- player={x:nx,y:ny};
- if(Math.hypot(player.x-key.x,player.y-key.y)<.48&&!hasKey){
-  hasKey=true;score+=100;statusEl.textContent="열쇠 획득! 이제 출구로 가세요! 🔑";
- }
- if(hasKey&&Math.hypot(player.x-exit.x,player.y-exit.y)<.48){
-  won=true;score+=Math.max(10,100-elapsed);statusEl.textContent="🎉 탈출 성공! 다음 스테이지로 이동할 수 있어요.";
-  nextBtn.disabled=false;
- }
- updateHUD();draw();
-}
-function draw(){
- ctx.clearRect(0,0,640,480);
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
-  const px=x*TILE,py=y*TILE;
-  if(map[y][x]==="#"){
-   ctx.fillStyle="#7163a8";ctx.fillRect(px,py,TILE,TILE);
-   ctx.fillStyle="#897cbd";ctx.fillRect(px+3,py+3,TILE-6,TILE-6);
-  }else{
-   ctx.fillStyle=(x+y)%2?"#fbf9ff":"#f4f0fb";ctx.fillRect(px,py,TILE,TILE);
-   ctx.strokeStyle="#eee9f5";ctx.strokeRect(px,py,TILE,TILE);
-  }
- }
- // exit
- ctx.fillStyle=hasKey?"#65c9a6":"#aaa3b7";
- ctx.fillRect(exit.x*TILE-13,exit.y*TILE-16,26,32);
- ctx.fillStyle="white";ctx.font="bold 17px sans-serif";ctx.textAlign="center";ctx.fillText("출",exit.x*TILE,exit.y*TILE+6);
- // key
- if(!hasKey){ctx.font="28px sans-serif";ctx.textAlign="center";ctx.fillText("🔑",key.x*TILE,key.y*TILE+10)}
- // player
- ctx.beginPath();ctx.arc(player.x*TILE,player.y*TILE,14,0,Math.PI*2);
- ctx.fillStyle="#ff9dbb";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke();
- ctx.font="19px sans-serif";ctx.textAlign="center";ctx.fillText("🙂",player.x*TILE,player.y*TILE+7);
- if(won){ctx.fillStyle="#28213b99";ctx.fillRect(0,0,640,480);ctx.fillStyle="white";ctx.font="bold 34px sans-serif";ctx.fillText("탈출 성공! 🎉",320,235)}
-}
-function moveTowardFinger(nx,ny){
- // 카메라 화면에서 손가락의 위치를 미로 내부 좌표로 변환
- const gx=1+nx*(COLS-2),gy=1+ny*(ROWS-2);
- target={x:gx,y:gy};
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=960,H=540;
+const $=id=>document.getElementById(id);
+let running=false,handLandmarker=null,stream=null,lastSpell=0,lastPalm=0,lastFist=0,lastSpawn=0,score=0,kills=0,wave=1,hp=3,energy=100,shieldUntil=0;
+let enemies=[],bolts=[],particles=[],pointer={x:W/2,y:H/2},mouseDownAt=0,handMode='대기 중',lastFrame=0,spawnEvery=1550;
+let gestureCandidate='',gestureSince=0,lastGestureCast=0,frozenUntil=0,spellLabel='주문 대기';
+const rand=(a,b)=>a+Math.random()*(b-a);
+function reset(){score=0;kills=0;wave=1;hp=3;energy=100;enemies=[];bolts=[];particles=[];lastSpawn=0;shieldUntil=0;running=true;updateHud();$('endOverlay').classList.add('hidden');$('startOverlay').classList.add('hidden')}
+function updateHud(){$('wave').textContent=wave;$('score').textContent=score;$('hp').textContent='♥ '.repeat(hp)||'0';$('kills').textContent=kills;$('energy').textContent=Math.floor(energy)+'%'}
+function spawn(){let type=Math.random()<.22?'brute':'imp';enemies.push({x:rand(60,W-60),y:-35,r:type==='brute'?27:19,hp:type==='brute'?3:1,max:type==='brute'?3:1,speed:(type==='brute'?rand(17,24):rand(28,42))*(1+wave*.08),type,phase:rand(0,6)})}
+function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),s=rand(35,180);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.25,.7),max:.7,color})}}
+function nearest(x,y){let best=null,d=1e9;for(const e of enemies){let q=Math.hypot(e.x-x,e.y-y);if(q<d){d=q;best=e}}return best}
+function lightning(x,y){if(!running)return;let target=nearest(x,y);if(!target)return;target.hp--;bolts.push({x1:x,y1:y,x2:target.x,y2:target.y,life:.22});burst(target.x,target.y,'#8df5ff',10);if(target.hp<=0)kill(target)}
+function iceSpear(x,y){if(!running||energy<12)return;energy-=12;let e=nearest(x,y);if(e){e.hp-=2;e.slowUntil=performance.now()+2600;bolts.push({x1:x,y1:y,x2:e.x,y2:e.y,life:.35,ice:true});burst(e.x,e.y,'#8beaff',20);if(e.hp<=0)kill(e)}updateHud()}
+function arcaneVolley(x,y){if(!running||energy<22)return;energy-=22;let targets=[...enemies].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).slice(0,3);for(const e of targets){e.hp-=2;bolts.push({x1:x,y1:y,x2:e.x,y2:e.y,life:.3,arcane:true});burst(e.x,e.y,'#d5a0ff',12);if(e.hp<=0)kill(e)}updateHud()}
+function meteor(){if(!running||energy<55)return;energy-=55;for(const e of [...enemies]){e.hp-=3;burst(e.x,e.y,'#ffbd72',18);if(e.hp<=0)kill(e)}burst(W/2,H*.45,'#ff9b56',65);updateHud()}
+function castGesture(count){
  const now=performance.now();
- if(now-lastMove<115)return;
- const dx=gx-player.x,dy=gy-player.y;
- if(Math.hypot(dx,dy)<.45)return;
- // 한 번에 한 칸씩, 더 가까운 축부터 이동
- if(Math.abs(dx)>Math.abs(dy)){
-  move(Math.sign(dx),0);
-  if(wall(Math.floor(player.x+Math.sign(dx)),Math.floor(player.y)) && Math.abs(dy)>.6)move(0,Math.sign(dy));
- }else{
-  move(0,Math.sign(dy));
-  if(Math.abs(dx)>.6)move(Math.sign(dx),0);
- }
- lastMove=now;
+ if(count===1){if(now-lastGestureCast>650){lightning(pointer.x,pointer.y);spellLabel='⚡ 번개';lastGestureCast=now}}
+ else if(count===2){if(now-lastGestureCast>850){iceSpear(pointer.x,pointer.y);spellLabel='❄️ 얼음 창';lastGestureCast=now}}
+ else if(count===3){if(now-lastGestureCast>1050){arcaneVolley(pointer.x,pointer.y);spellLabel='🔮 비전 탄막';lastGestureCast=now}}
+ else if(count===4){if(now-lastGestureCast>1500){fireball();spellLabel='🔥 화염 폭발';lastGestureCast=now}}
+ else if(count===5){if(now-lastGestureCast>2400){meteor();spellLabel='☄️ 유성우';lastGestureCast=now}}
+ else if(count===0){if(now-lastGestureCast>1900){shield();spellLabel='🛡️ 보호막';lastGestureCast=now}}
 }
-function drawHand(landmarks){
- hctx.clearRect(0,0,handCanvas.width,handCanvas.height);
- const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
- hctx.strokeStyle="#9ce2cb";hctx.lineWidth=5;
- links.forEach(([a,b])=>{hctx.beginPath();hctx.moveTo(landmarks[a].x*640,landmarks[a].y*480);hctx.lineTo(landmarks[b].x*640,landmarks[b].y*480);hctx.stroke()});
- landmarks.forEach((p,i)=>{hctx.beginPath();hctx.arc(p.x*640,p.y*480,i===8?10:5,0,Math.PI*2);hctx.fillStyle=i===8?"#ffca67":"#fff";hctx.fill()});
+function kill(e){enemies=enemies.filter(x=>x!==e);kills++;score+=e.type==='brute'?30:10;burst(e.x,e.y,'#ffb9fa',18);if(kills%10===0){wave++;spawnEvery=Math.max(520,1550-wave*90)}updateHud()}
+function fireball(){if(!running||energy<30)return;energy-=30;for(const e of [...enemies]){if(Math.hypot(e.x-W/2,e.y-H*.72)<245){e.hp-=3;burst(e.x,e.y,'#ff9a55',12);if(e.hp<=0)kill(e)}}burst(W/2,H*.72,'#ff8d4a',45);updateHud()}
+function shield(){if(!running||energy<20)return;energy-=20;shieldUntil=performance.now()+1800;updateHud()}
+function damage(){if(performance.now()<shieldUntil)return;hp--;updateHud();if(hp<=0){running=false;$('endText').textContent=`최종 점수 ${score} · ${kills}마리 처치 · ${wave} 웨이브 도달`;$('endOverlay').classList.remove('hidden')}}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ let g=ctx.createRadialGradient(W/2,H*.72,10,W/2,H*.72,540);g.addColorStop(0,'#172b55');g.addColorStop(1,'#080d20');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // stars and floor
+ for(let i=0;i<55;i++){let x=(i*173)%W,y=(i*97)%H;ctx.fillStyle='#9bcfff55';ctx.fillRect(x,y,2,2)}
+ ctx.strokeStyle='#29436d';ctx.lineWidth=1;for(let y=370;y<540;y+=34){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // portal / wizard
+ ctx.save();ctx.translate(W/2,H*.78);ctx.strokeStyle='#63dfff';ctx.lineWidth=3;ctx.shadowBlur=20;ctx.shadowColor='#54dfff';ctx.beginPath();ctx.ellipse(0,0,85,20,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#b9efff';ctx.font='48px serif';ctx.textAlign='center';ctx.fillText('🧙',0,-8);ctx.restore();
+ if(performance.now()<shieldUntil){ctx.strokeStyle='#78eaff';ctx.lineWidth=5;ctx.shadowBlur=25;ctx.shadowColor='#78eaff';ctx.beginPath();ctx.arc(W/2,H*.75,78,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0}
+ for(const e of enemies){ctx.save();ctx.translate(e.x,e.y+Math.sin(e.phase)*5);ctx.shadowBlur=18;ctx.shadowColor=e.type==='brute'?'#ff785e':'#b77bff';ctx.fillStyle=e.type==='brute'?'#9c3d4b':'#7549a8';ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();ctx.font=e.type==='brute'?'30px serif':'25px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.type==='brute'?'👹':'👾',0,1);ctx.shadowBlur=0;ctx.fillStyle='#25142b';ctx.fillRect(-e.r,-e.r-10,e.r*2,4);ctx.fillStyle='#ff8d9d';ctx.fillRect(-e.r,-e.r-10,e.r*2*(e.hp/e.max),4);ctx.restore()}
+ for(const b of bolts){ctx.strokeStyle=b.ice?'#83efff':b.arcane?'#d8a2ff':'#aaf7ff';ctx.lineWidth=5;ctx.shadowBlur=20;ctx.shadowColor='#6deaff';ctx.beginPath();ctx.moveTo(b.x1,b.y1);ctx.lineTo((b.x1+b.x2)/2+rand(-12,12),(b.y1+b.y2)/2);ctx.lineTo(b.x2,b.y2);ctx.stroke();ctx.shadowBlur=0}
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/.7);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,7);ctx.fill();ctx.globalAlpha=1}
+ ctx.fillStyle='#dff8ff';ctx.font='14px system-ui';ctx.textAlign='left';ctx.fillText('손끝으로 마법을 시전하세요 · '+spellLabel,18,28);
 }
-async function startCamera(){
+function tick(t){let dt=Math.min(.04,(t-lastFrame)/1000||0);lastFrame=t;
+ if(running){energy=Math.min(100,energy+dt*5);if(t-lastSpawn>spawnEvery){spawn();lastSpawn=t}
+ for(const e of [...enemies]){e.y+=e.speed*dt*(performance.now()<(e.slowUntil||0)?.42:1);e.phase+=dt*3;if(e.y>H*.69){enemies=enemies.filter(a=>a!==e);damage()}}
+ for(const b of bolts)b.life-=dt;bolts=bolts.filter(b=>b.life>0);
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;p.life-=dt}particles=particles.filter(p=>p.life>0);
+ updateHud()}
+ draw();requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+function canvasPoint(clientX,clientY){let r=canvas.getBoundingClientRect();return{x:(clientX-r.left)/r.width*W,y:(clientY-r.top)/r.height*H}}
+canvas.addEventListener('pointerdown',e=>{pointer=canvasPoint(e.clientX,e.clientY);mouseDownAt=performance.now()});
+canvas.addEventListener('pointerup',e=>{pointer=canvasPoint(e.clientX,e.clientY);if(performance.now()-mouseDownAt>450)fireball();else lightning(pointer.x,pointer.y)});
+$('startBtn').onclick=reset;$('againBtn').onclick=reset;
+async function connectCamera(){
+ $('camBtn').disabled=true;
+ $('cameraStatus').textContent='카메라 및 손 인식 모델을 불러오는 중…';
  try{
-  cameraBtn.disabled=true;statusEl.textContent="MediaPipe 손 인식 모델을 불러오는 중...";
-  if(!handLandmarker){
-   const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-   handLandmarker=await HandLandmarker.createFromOptions(vision,{
-    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},
-    runningMode:"VIDEO",numHands:1
-   });
+  if(!navigator.mediaDevices?.getUserMedia) throw new Error('카메라는 HTTPS 또는 localhost 환경에서만 사용할 수 있습니다.');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  const video=$('camera');video.srcObject=stream;await video.play();
+  const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opts={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.55};
+  try{handLandmarker=await HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{...opts.baseOptions,delegate:'GPU'}})}
+  catch(gpuError){console.warn('GPU unavailable, switching to CPU',gpuError);handLandmarker=await HandLandmarker.createFromOptions(vision,opts)}
+  $('cameraStatus').textContent='카메라 연결 완료 · 손가락 모양을 인식하고 있습니다.';
+  $('camBtn').textContent='📷 카메라 연결됨';$('camBtn').disabled=false;
+  lastVideoTime=-1;detectLoop();
+ }catch(err){
+  $('cameraStatus').textContent='연결 오류: '+err.message+' · 마우스/터치 조작은 계속 사용할 수 있습니다.';
+  $('camBtn').disabled=false;console.error(err);
+ }
+}
+$('camBtn').onclick=connectCamera;
+let lastVideoTime=-1,detecting=false;
+function countExtendedFingers(lm){
+ // 손목과 각 손가락 관절의 상대 거리로 판정해 카메라 각도/화면 위치의 영향을 줄임
+ const wrist=lm[0];
+ const fingerPairs=[[8,6,5],[12,10,9],[16,14,13],[20,18,17]];
+ let count=0;
+ for(const [tip,pip,mcp] of fingerPairs){
+  const tipD=Math.hypot(lm[tip].x-wrist.x,lm[tip].y-wrist.y);
+  const pipD=Math.hypot(lm[pip].x-wrist.x,lm[pip].y-wrist.y);
+  const mcpD=Math.hypot(lm[mcp].x-wrist.x,lm[mcp].y-wrist.y);
+  if(tipD>pipD*1.12 && tipD>mcpD*1.28)count++;
+ }
+ // 엄지는 손바닥 바깥쪽으로 충분히 벌어졌는지 거리로 확인
+ const thumbTip=lm[4],thumbIp=lm[3],thumbMcp=lm[2];
+ const thumbExtended=Math.hypot(thumbTip.x-thumbMcp.x,thumbTip.y-thumbMcp.y)>
+                       Math.hypot(thumbIp.x-thumbMcp.x,thumbIp.y-thumbMcp.y)*1.25;
+ if(thumbExtended)count++;
+ return count;
+}
+function detectLoop(){
+ if(detecting)return;detecting=true;
+ const video=$('camera');
+ const step=()=>{
+  if(!handLandmarker||!stream){detecting=false;return}
+  if(video.readyState>=2&&video.currentTime!==lastVideoTime){
+   lastVideoTime=video.currentTime;
+   try{
+    const result=handLandmarker.detectForVideo(video,performance.now());
+    if(result.landmarks?.length){
+     const lm=result.landmarks[0],count=countExtendedFingers(lm);
+     // 카메라 미리보기의 좌우 반전과 동일하게 게임 조준점도 보정
+     pointer={x:Math.max(0,Math.min(W,(1-lm[8].x)*W)),y:Math.max(0,Math.min(H,lm[8].y*H))};
+     const names=['주먹: 보호막','검지: 번개','두 손가락: 얼음 창','세 손가락: 비전 탄막','네 손가락: 화염 폭발','손바닥: 유성우'];
+     const candidate=names[count]||'손 모양 인식 중';
+     $('handDot').textContent='✋ '+candidate;
+     // 같은 손 모양이 180ms 유지되어야 발동: 순간 오인식/떨림 방지
+     if(candidate!==gestureCandidate){gestureCandidate=candidate;gestureSince=performance.now()}
+     else if(performance.now()-gestureSince>180&&performance.now()-lastGestureCast>0){
+      handMode=candidate;castGesture(count);
+     }
+    }else{
+     gestureCandidate='';$('handDot').textContent='손을 카메라 안에 보여주세요';
+    }
+   }catch(err){console.warn('Hand detection frame failed',err)}
   }
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:640,height:480},audio:false});
-  video.srcObject=stream;await video.play();cameraRunning=true;
-  cameraBtn.textContent="카메라 실행 중";statusEl.textContent="검지 손가락을 움직여 캐릭터를 조종하세요!";
-  requestAnimationFrame(handLoop);
- }catch(e){
-  console.error(e);cameraBtn.disabled=false;
-  statusEl.textContent="카메라를 시작할 수 없어요. HTTPS 또는 localhost에서 열고 카메라 권한을 허용해 주세요.";
- }
+  requestAnimationFrame(step);
+ };
+ requestAnimationFrame(step);
 }
-function handLoop(){
- if(!cameraRunning)return;
- if(video.readyState>=2&&video.currentTime!==lastVideoTime){
-  lastVideoTime=video.currentTime;
-  const result=handLandmarker.detectForVideo(video,performance.now());
-  if(result.landmarks?.length){
-   const hand=result.landmarks[0];drawHand(hand);
-   const tip=hand[8];
-   // 좌우 반전된 셀프 카메라 방향에 맞춰 좌표 반전
-   moveTowardFinger(1-tip.x,tip.y);
-  }else hctx.clearRect(0,0,640,480);
- }
- requestAnimationFrame(handLoop);
-}
-function restart(){loadStage()}
-cameraBtn.addEventListener("click",startCamera);
-restartBtn.addEventListener("click",restart);
-nextBtn.addEventListener("click",()=>{if(!won)return;stage++;loadStage()});
-window.addEventListener("keydown",e=>{
- const k=e.key.toLowerCase(),dirs={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};
- if(dirs[k]){e.preventDefault();move(...dirs[k])}
-});
-setInterval(()=>{if(!won){elapsed=Math.floor((Date.now()-startTime)/1000);updateHUD()}},500);
-window.addEventListener("beforeunload",()=>{cameraRunning=false;if(stream)stream.getTracks().forEach(t=>t.stop())});
-loadStage();
 </script>
 </body>
 </html>
