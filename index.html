@@ -360,11 +360,6 @@
                 <span class="text-slate-500 font-bold mr-1">조작</span> ${p.controls}
               </div>
 
-              <!-- 기술 태그 -->
-              <div class="flex flex-wrap gap-1.5 mb-4">
-                ${p.tech.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/70">${t}</span>`).join("")}
-              </div>
-
               <!-- 실행 버튼 -->
               <a href="${url}" target="_blank" rel="noopener noreferrer"
                 class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r ${p.accent} text-slate-950 font-black text-sm shadow-md hover:brightness-110 active:scale-[0.98] transition">
