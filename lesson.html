@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리 반 게임 제작 스튜디오 · 생성형 AI와 함께하는 나만의 게임 만들기</title>
+<style>
+  :root {
+    --navy: #1E2A4A; --yellow: #FFC83D; --bg: #F6F7FB;
+    --line: #DDE1EA; --muted: #4F5870; --soft: #EEF1F8; --warn: #B4232C;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  html.board { font-size: 24px; }
+  body { margin: 0; background: var(--bg); color: #1b2235; line-height: 1.6;
+    font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
+  button { font-family: inherit; font-size: 1rem; cursor: pointer; }
+  h2, h3 { line-height: 1.3; }
+
+  /* ===== 상단 메뉴 ===== */
+  header { position: sticky; top: 0; z-index: 50; background: var(--navy); color: #fff; }
+  .topRow { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 1rem; max-width: 1280px; margin: 0 auto; }
+  .logo { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+  nav { display: flex; gap: 0.3rem; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: thin; }
+  nav button { background: transparent; color: #dfe5f5; border: none; border-radius: 10px;
+    padding: 0.4rem 0.8rem; min-height: 48px; white-space: nowrap; font-weight: 700; }
+  nav button[aria-current="true"] { background: var(--yellow); color: var(--navy); }
+  .boardBtn { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 10px; min-height: 48px; padding: 0 0.8rem; white-space: nowrap; font-weight: 700; }
+  html.board .boardBtn { background: var(--yellow); color: var(--navy); }
+
+  /* ===== 진행 막대 + 타이머 ===== */
+  .sessionBar { background: #fff; border-bottom: 1px solid var(--line); }
+  .sessionInner { max-width: 1280px; margin: 0 auto; padding: 0.5rem 1rem; display: flex; gap: 1rem; align-items: center; }
+  .progressWrap { flex: 1; min-width: 0; }
+  .progressInfo { font-size: 0.85rem; color: var(--muted); font-weight: 700; margin-bottom: 0.2rem; }
+  .progress { display: flex; gap: 3px; height: 2rem; }
+  .seg { position: relative; background: var(--soft); border-radius: 6px; overflow: hidden; cursor: pointer;
+    border: 2px solid transparent; padding: 0; min-width: 0; }
+  .seg .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: #c9d3ee; }
+  .seg.done .fill { width: 100%; background: #c9d3ee; }
+  .seg.cur { border-color: var(--navy); }
+  .seg.cur .fill { background: var(--yellow); }
+  .seg span { position: relative; font-size: 0.7rem; font-weight: 700; color: var(--navy);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; padding: 0 0.3rem; line-height: 1.6rem; }
+  .timer { display: flex; align-items: center; gap: 0.4rem; background: var(--navy); color: #fff;
+    border-radius: 14px; padding: 0.3rem 0.5rem 0.3rem 0.9rem; }
+  .timer .time { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 5.2ch; text-align: center; }
+  .timer button { min-width: 48px; min-height: 48px; border: none; border-radius: 10px;
+    background: rgba(255,255,255,0.14); color: #fff; font-size: 1.1rem; }
+  .timer button:disabled { opacity: 0.35; cursor: default; }
+  .timer.warn { background: #C2410C; }
+  .timer.end { animation: flash 0.6s steps(2) infinite; }
+  @keyframes flash { 0% { background: var(--warn); } 100% { background: var(--yellow); color: var(--navy); } }
+
+  /* ===== 카드 ===== */
+  main { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 1.4rem 1.6rem;
+    box-shadow: 0 2px 10px rgba(30, 42, 74, 0.05); }
+  .card.endFlash { animation: borderFlash 0.6s steps(2) 6; }
+  @keyframes borderFlash { 0% { box-shadow: 0 0 0 6px var(--warn); } 100% { box-shadow: 0 0 0 6px var(--yellow); } }
+  .cardMeta { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+  .badge { background: var(--soft); color: var(--navy); border-radius: 999px; padding: 0.1rem 0.7rem; }
+  .badge.min { background: var(--yellow); }
+  .card h2 { font-size: 1.8rem; margin: 0.4rem 0 0.8rem; color: var(--navy); }
+  .card h3 { font-size: 1.15rem; margin: 1.1rem 0 0.4rem; color: var(--navy); }
+  .card p { margin: 0.4rem 0; }
+  .lead { font-size: 1.1rem; font-weight: 700; }
+  ul, ol { margin: 0.3rem 0; padding-left: 1.4rem; }
+  li { margin: 0.2rem 0; }
+  .cardNav { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-top: 1rem; }
+  .navBtn { min-height: 52px; padding: 0 1.3rem; border-radius: 12px; border: 2px solid var(--navy);
+    background: #fff; color: var(--navy); font-weight: 800; }
+  .navBtn.next { background: var(--navy); color: #fff; }
+  .navBtn:disabled { opacity: 0.3; cursor: default; }
+  .dots { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--navy); background: #fff; padding: 0; }
+  .dot.on { background: var(--navy); }
+
+  /* ===== 공통 블록 ===== */
+  .box { background: var(--soft); border-radius: 12px; padding: 0.8rem 1rem; margin: 0.6rem 0; }
+  .box.think { border-left: 6px solid var(--yellow); background: #FFF8E1; }
+  .box.warn { border-left: 6px solid var(--warn); background: #FDECEC; }
+  .box.tip { border-left: 6px solid var(--navy); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+  .mini { border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 0.8rem; background: #fff; }
+  .mini b { color: var(--navy); }
+  .small { font-size: 0.9rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
+  th, td { border: 1px solid var(--line); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); color: var(--navy); }
+  .bad { color: var(--warn); font-weight: 700; }
+  .good { color: #146C43; font-weight: 700; }
+
+  /* ===== 프롬프트 블록 + 복사 버튼 ===== */
+  .prompt { position: relative; background: #F3F5FB; border: 1px solid var(--line); border-radius: 12px;
+    margin: 0.6rem 0; padding: 0.8rem 1rem 0.8rem 1rem; }
+  .prompt pre { margin: 0; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
+    font-family: inherit; font-size: 1rem; line-height: 1.65; padding-right: 7.5rem; }
+  .prompt mark { background: #FFE39A; border-radius: 4px; padding: 0 2px; }
+  .prompt .label { display: block; padding-right: 7.5rem; font-size: 0.8rem; font-weight: 800; color: var(--muted); margin-bottom: 0.3rem; }
+  .copyBtn { position: absolute; top: 0.6rem; right: 0.6rem; min-height: 48px; padding: 0 0.9rem;
+    border: none; border-radius: 10px; background: var(--navy); color: #fff; font-weight: 800; }
+  .copyBtn.done { background: #146C43; }
+
+  /* ===== 탭 ===== */
+  .tabs { margin: 0.6rem 0; }
+  .tabBar { display: flex; flex-wrap: wrap; gap: 0.3rem; border-bottom: 2px solid var(--line); }
+  .tabBtn { border: none; background: transparent; min-height: 48px; padding: 0 1rem; font-weight: 800;
+    color: var(--muted); border-bottom: 4px solid transparent; margin-bottom: -2px; }
+  .tabBtn.on { color: var(--navy); border-bottom-color: var(--yellow); }
+  .tabPanel { display: none; padding-top: 0.6rem; }
+  .tabPanel.on { display: block; }
+
+  /* ===== 체크리스트 ===== */
+  .check { list-style: none; padding: 0; margin: 0.4rem 0; }
+  .check li { margin: 0.3rem 0; }
+  .check label { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; padding: 0.35rem 0.5rem; border-radius: 8px; }
+  .check label:hover { background: var(--soft); }
+  .check input { width: 1.3rem; height: 1.3rem; margin-top: 0.2rem; flex: none; accent-color: var(--navy); }
+  .check input:checked + span { color: var(--muted); text-decoration: line-through; }
+  .checkHead { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+  .checkHead h3 { margin: 0; }
+  .resetBtn { min-height: 44px; padding: 0 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--muted); font-weight: 700; }
+  .checkCount { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+
+  /* ===== 예시 게임 실행기 ===== */
+  .player { margin: 0.6rem 0; }
+  .playerBar { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; }
+  .vBtn { min-height: 48px; padding: 0 1rem; border-radius: 10px; border: 2px solid var(--navy); background: #fff; color: var(--navy); font-weight: 800; }
+  .vBtn.on { background: var(--navy); color: #fff; }
+  .toolBtn { min-height: 48px; padding: 0 0.9rem; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 700; color: var(--navy); }
+  .frameWrap { width: 100%; max-width: 760px; aspect-ratio: 4 / 3; background: #05081a; border-radius: 12px; overflow: hidden; }
+  .frameWrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .frameWrap:fullscreen { max-width: none; border-radius: 0; }
+  .vInfo { margin-top: 0.5rem; }
+
+  /* ===== 게임 유형 카드 / 조합 뽑기 / 라운드 타이머 ===== */
+  .typeCard { border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 0.7rem; background: #fff; }
+  .typeCard .name { font-weight: 800; color: var(--navy); }
+  .typeCard .lv { font-size: 0.85rem; color: #9a6b00; font-weight: 800; }
+  .typeCard p { font-size: 0.9rem; margin: 0.2rem 0; }
+  .comboOut { font-size: 1.3rem; font-weight: 800; color: var(--navy); min-height: 2rem; }
+  .bigBtn { min-height: 52px; padding: 0 1.2rem; border-radius: 12px; border: none; background: var(--yellow); color: var(--navy); font-weight: 800; }
+  .round { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; background: var(--navy); color: #fff; border-radius: 14px; padding: 0.8rem 1rem; }
+  .round .rLabel { font-size: 1.2rem; font-weight: 800; min-width: 11rem; }
+  .round .rTime { font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .round button { min-height: 48px; padding: 0 1rem; border-radius: 10px; border: none; font-weight: 800; }
+  .rSteps { display: flex; gap: 4px; flex: 1 1 100%; }
+  .rSteps i { flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,0.2); }
+  .rSteps i.done { background: #c9d3ee; }
+  .rSteps i.cur { background: var(--yellow); }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.8rem; margin: 0.4rem 0; background: #fff; }
+  summary { cursor: pointer; font-weight: 800; color: var(--navy); min-height: 32px; }
+
+  @media (max-width: 900px) {
+    .grid4 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 700px) {
+    html.board { font-size: 20px; }
+    .logo { display: none; }
+    .boardBtn { padding: 0 0.55rem; }
+    .boardBtn .lbl { display: none; }
+    .topRow { gap: 0.4rem; padding: 0.5rem; }
+    .sessionInner { flex-direction: column; align-items: stretch; gap: 0.4rem; }
+    .timer { justify-content: space-between; }
+    .seg span { display: none; }
+    .progress { height: 1.1rem; }
+    .grid2 { grid-template-columns: 1fr; }
+    .card { padding: 1rem; }
+    .card h2 { font-size: 1.5rem; }
+    .prompt pre { padding-right: 0; }
+    .copyBtn { position: static; display: block; margin: 0.6rem 0 0 auto; }
+    table { display: block; overflow-x: auto; }
+    .cardNav .navBtn { padding: 0 0.8rem; }
+    .prompt .label { padding-right: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="topRow">
+    <div class="logo">🎮 우리 반 게임 제작 스튜디오</div>
+    <nav id="menu" aria-label="수업 메뉴"></nav>
+    <button class="boardBtn" id="sheetBtn" type="button" aria-label="활동지">📝<span class="lbl"> 활동지</span></button>
+    <button class="boardBtn" id="galleryBtn" type="button" aria-label="갤러리">🖼<span class="lbl"> 갤러리</span></button>
+    <button class="boardBtn" id="boardBtn" aria-pressed="false" aria-label="전자칠판 모드">🖥️<span class="lbl"> 전자칠판 모드</span></button>
+  </div>
+</header>
+
+<div class="sessionBar" id="sessionBar">
+  <div class="sessionInner">
+    <div class="progressWrap">
+      <div class="progressInfo" id="progressInfo"></div>
+      <div class="progress" id="progress"></div>
+    </div>
+    <div class="timer" id="timer" role="timer" aria-live="off">
+      <span class="time" id="timeText">--:--</span>
+      <button id="tStart" aria-label="시작">▶</button>
+      <button id="tPause" aria-label="일시정지">⏸</button>
+      <button id="tReset" aria-label="초기화">↺</button>
+      <button id="tSound" aria-label="종료 알림음 켜기/끄기" aria-pressed="false">🔕</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <article class="card" id="card" aria-live="polite"></article>
+</main>
+
+<script>
+// =====================================================================
+// [교사용 안내] 수업자료 구조
+//  · SECTIONS: 메뉴별 카드 목록. 카드의 min(분)이 있으면 타이머가 자동으로 맞춰짐
+//  · GAMES: 별빛 탐험대 v1~v3 전체 코드(파일 하나로 동작하도록 내장)
+//  · 체크 상태·마지막 위치는 브라우저 저장소에 저장(안 되는 환경에서도 동작)
+//  · 키보드: ← → 카드 이동 (게임 화면 안을 클릭한 상태에서는 게임 조작)
+// =====================================================================
+
+// ★ 활동지 웹앱 주소: Apps Script [배포] 후 나온 웹 앱 URL을 따옴표 안에 붙여 넣으세요.
+const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxZlFxelJTIyjmIGStTxj3hwYNh5s_HsJ6SAGY32fpC0lssnIzvX_MVzmNtWlOFeB1z/exec';
+
+const GAMES = {"v1": "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>별빛 탐험대 - 버전 1<\/title>\n<style>\n  /* ===== 화면 배치: 800×600 비율(4:3)을 유지하며 창 크기에 맞춰 확대·축소 ===== */\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  html, body { height: 100%; background: #000; overflow: hidden;\n    font-family: 'Pretendard', 'Malgun Gothic', sans-serif; }\n  body { display: flex; align-items: center; justify-content: center; }\n  #wrap { position: relative; width: min(100vw, calc(100vh * 4 / 3)); aspect-ratio: 4 / 3;\n    container-type: inline-size; }\n  canvas { display: block; width: 100%; height: 100%; outline: none; }\n\n  /* ===== 시작·종료 화면(캔버스 위에 겹쳐 보이는 HTML 화면) ===== */\n  .screen { position: absolute; inset: 0; display: flex; flex-direction: column;\n    align-items: center; justify-content: center; text-align: center; gap: 2.5cqw;\n    padding: 4cqw; color: #fff; background: rgba(0, 0, 0, 0.78); }\n  .hidden { display: none; }\n  .screen h1 { font-size: 8cqw; }\n  .screen p { font-size: 3.4cqw; line-height: 1.6; }\n  .screen .big { font-size: 6cqw; font-weight: 700; }\n  button { font-family: inherit; font-size: 4cqw; font-weight: 700; cursor: pointer;\n    min-height: max(48px, 8cqw); min-width: max(48px, 8cqw); padding: 1.2cqw 5cqw;\n    border: none; border-radius: 2cqw; background: #FFC83D; color: #1E2A4A; }\n  button:focus-visible { outline: 0.6cqw solid #fff; }\n\n  /* ===== 버전 표시(화면 왼쪽 위 구석) ===== */\n  #version { position: absolute; top: 1.5cqw; left: 1.5cqw; z-index: 5;\n    font-size: 2.2cqw; font-weight: 700; color: #1E2A4A; background: #FFC83D;\n    padding: 0.4cqw 1.4cqw; border-radius: 1cqw; }\n<\/style>\n<\/head>\n<body>\n<div id=\"wrap\">\n  <canvas id=\"game\" width=\"800\" height=\"600\" tabindex=\"0\"><\/canvas>\n  <div id=\"version\">버전 1<\/div>\n\n  <\!-- 시작 화면: 제목 + 설명 + 조작 방법 + 시작 버튼 -->\n  <div id=\"startScreen\" class=\"screen\">\n    <h1>별빛 탐험대<\/h1>\n    <p>우주 탐험가 '코스모'가 소행성 지대를 지나고 있어요.<br>\n       운석을 피하면서 별을 모아 우주선 연료를 채워 주세요!<\/p>\n    <p>⬅️ ➡️ 방향키로 좌우 이동<br>\n       ⭐ 별 1개 = 10점 · 운석에 3번 부딪히면 게임 오버<\/p>\n    <button id=\"startBtn\">게임 시작<\/button>\n  <\/div>\n\n  <\!-- 게임 오버 화면: 최종 점수 + 다시 시작 버튼 -->\n  <div id=\"overScreen\" class=\"screen hidden\">\n    <h1>게임 오버<\/h1>\n    <p class=\"big\">최종 점수: <span id=\"finalScore\">0<\/span>점<\/p>\n    <button id=\"restartBtn\">다시 시작<\/button>\n  <\/div>\n<\/div>\n\n<script>\n// =====================================================================\n// [교사용 안내] 별빛 탐험대 버전 1 — 1차시 결과 수준의 기본 게임\n//  · 좌우 이동, 운석 피하기, 별 모으기, 점수, 생명 3개, 게임 오버, 다시 시작\n//  · 키보드(← →)만 지원, 운석 속도는 고정\n//  · 프롬프트에서 요청했지만 AI가 빠뜨린 기능(수업용 \"내 기획과 다른 점\" 예시):\n//      ① 화면 터치 버튼 없음  ② 300점 \"미션 성공\" 화면 없음\n// =====================================================================\n\n// ----- 기본 설정 (엔트리의 '변수'와 같은 역할) -----\nconst W = 800, H = 600;                     // 게임 화면의 논리 크기\nconst canvas = document.getElementById('game');\nconst ctx = canvas.getContext('2d');\n\nconst METEOR_SPEED = 220;     // 운석이 떨어지는 속도(1초에 220px) — 버전 1은 고정\nconst METEOR_INTERVAL = 0.8;  // 운석이 새로 나오는 간격(초)\nconst STAR_SPEED = 180;       // 별이 떨어지는 속도\nconst STAR_INTERVAL = 1.2;    // 별이 새로 나오는 간격(초)\nconst STAR_SCORE = 10;        // 별 1개 점수\nconst MAX_LIVES = 3;          // 생명 개수\n\nlet state = 'start';          // 게임 상태: start(시작 화면) / play(플레이 중) / over(게임 오버)\nlet score = 0;\nlet lives = MAX_LIVES;\nconst player = { x: W / 2, y: 540, r: 22, speed: 360 };  // 코스모(r = 충돌 반지름)\nlet meteors = [];\nlet stars = [];\nlet meteorTimer = 0;\nlet starTimer = 0;\nconst keys = { left: false, right: false };\n\n// ----- 키보드 조작 -----\nwindow.addEventListener('keydown', (e) => {\n  if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }\n  if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }\n});\nwindow.addEventListener('keyup', (e) => {\n  if (e.key === 'ArrowLeft') keys.left = false;\n  if (e.key === 'ArrowRight') keys.right = false;\n});\n\n// ----- 버튼 연결 -----\nconst startScreen = document.getElementById('startScreen');\nconst overScreen = document.getElementById('overScreen');\ndocument.getElementById('startBtn').addEventListener('click', startGame);\ndocument.getElementById('restartBtn').addEventListener('click', startGame);\n\n// ----- 게임 시작(다시 시작도 같은 함수 사용): 모든 값을 처음 상태로 -----\nfunction startGame() {\n  score = 0;\n  lives = MAX_LIVES;\n  player.x = W / 2;\n  meteors = [];\n  stars = [];\n  meteorTimer = 0;\n  starTimer = 0;\n  keys.left = keys.right = false;\n  state = 'play';\n  startScreen.classList.add('hidden');\n  overScreen.classList.add('hidden');\n  canvas.focus();\n}\n\n// ----- 게임 오버 -----\nfunction gameOver() {\n  state = 'over';\n  document.getElementById('finalScore').textContent = score;\n  overScreen.classList.remove('hidden');\n}\n\n// ----- 두 원이 닿았는지 확인 (엔트리의 '~에 닿았는가?' 블록과 같은 역할) -----\nfunction isTouching(a, b) {\n  const dx = a.x - b.x, dy = a.y - b.y;\n  return Math.hypot(dx, dy) < a.r + b.r;\n}\n\n// ----- 매 순간 게임 상태 바꾸기 (dt = 지난 화면에서 흐른 시간, 초 단위) -----\nfunction update(dt) {\n  if (state !== 'play') return;   // 플레이 중이 아니면 아무것도 움직이지 않음\n\n  // 1) 코스모 이동 + 화면 밖으로 못 나가게 막기\n  if (keys.left) player.x -= player.speed * dt;\n  if (keys.right) player.x += player.speed * dt;\n  player.x = Math.max(player.r, Math.min(W - player.r, player.x));\n\n  // 2) 운석·별 만들기\n  meteorTimer += dt;\n  if (meteorTimer >= METEOR_INTERVAL) {\n    meteorTimer = 0;\n    const r = 18 + Math.random() * 12;\n    meteors.push({ x: r + Math.random() * (W - 2 * r), y: -r, r: r });\n  }\n  starTimer += dt;\n  if (starTimer >= STAR_INTERVAL) {\n    starTimer = 0;\n    stars.push({ x: 20 + Math.random() * (W - 40), y: -20, r: 16 });\n  }\n\n  // 3) 떨어뜨리기 + 화면 아래로 나간 것 지우기\n  meteors.forEach(m => m.y += METEOR_SPEED * dt);\n  stars.forEach(s => s.y += STAR_SPEED * dt);\n  meteors = meteors.filter(m => m.y - m.r < H);\n  stars = stars.filter(s => s.y - s.r < H);\n\n  // 4) 별에 닿으면 점수 +10\n  stars = stars.filter(s => {\n    if (isTouching(player, s)) { score += STAR_SCORE; return false; }\n    return true;\n  });\n\n  // 5) 운석에 닿으면 생명 -1, 생명이 0이면 게임 오버\n  meteors = meteors.filter(m => {\n    if (isTouching(player, m)) { lives -= 1; return false; }\n    return true;\n  });\n  if (lives <= 0) { lives = 0; gameOver(); }\n}\n\n// ----- 그리기 함수들 (기본 도형만 사용) -----\nfunction drawStar(x, y, r, color) {\n  ctx.fillStyle = color;\n  ctx.beginPath();\n  for (let i = 0; i < 10; i++) {\n    const ang = -Math.PI / 2 + i * Math.PI / 5;\n    const rad = i % 2 === 0 ? r : r * 0.45;\n    ctx.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);\n  }\n  ctx.closePath();\n  ctx.fill();\n}\n\nfunction drawHeart(x, y, s) {\n  ctx.fillStyle = '#ff4d6d';\n  ctx.beginPath();\n  ctx.moveTo(x, y + s * 0.3);\n  ctx.bezierCurveTo(x, y, x - s / 2, y, x - s / 2, y + s * 0.3);\n  ctx.bezierCurveTo(x - s / 2, y + s * 0.6, x, y + s * 0.8, x, y + s);\n  ctx.bezierCurveTo(x, y + s * 0.8, x + s / 2, y + s * 0.6, x + s / 2, y + s * 0.3);\n  ctx.bezierCurveTo(x + s / 2, y, x, y, x, y + s * 0.3);\n  ctx.fill();\n}\n\nfunction drawPlayer() {\n  // 코스모: 흰 헬멧(원) + 파란 유리창\n  ctx.fillStyle = '#ffffff';\n  ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();\n  ctx.fillStyle = '#4aa3ff';\n  ctx.beginPath(); ctx.ellipse(player.x, player.y - 3, 13, 9, 0, 0, Math.PI * 2); ctx.fill();\n}\n\nfunction draw() {\n  // 배경: 검은 우주\n  ctx.fillStyle = '#000';\n  ctx.fillRect(0, 0, W, H);\n\n  // 별(점수 아이템)과 운석\n  stars.forEach(s => drawStar(s.x, s.y, s.r, '#ffd23f'));\n  ctx.fillStyle = '#8a8a8a';\n  meteors.forEach(m => { ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); });\n\n  drawPlayer();\n\n  // 점수·생명 표시 (글자 28px 이상: 전자칠판에서도 잘 보이도록)\n  ctx.fillStyle = '#fff';\n  ctx.font = \"bold 30px 'Malgun Gothic', sans-serif\";\n  ctx.textAlign = 'left';\n  ctx.textBaseline = 'top';\n  ctx.fillText('점수 ' + score, 16, 56);\n  for (let i = 0; i < lives; i++) drawHeart(34 + i * 40, 96, 30);\n}\n\n// ----- 게임 반복(엔트리의 '계속 반복하기'와 같은 역할) -----\nlet last = performance.now();\nfunction loop(now) {\n  const dt = Math.min((now - last) / 1000, 0.05);  // 너무 큰 시간 차이는 0.05초로 제한\n  last = now;\n  update(dt);\n  draw();\n  requestAnimationFrame(loop);\n}\nrequestAnimationFrame(loop);\n<\/script>\n<\/body>\n<\/html>\n", "v2": "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>별빛 탐험대 - 버전 2<\/title>\n<style>\n  /* ===== 화면 배치: 800×600 비율(4:3)을 유지하며 창 크기에 맞춰 확대·축소 ===== */\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  html, body { height: 100%; background: #05081a; overflow: hidden;\n    font-family: 'Pretendard', 'Malgun Gothic', sans-serif; }\n  body { display: flex; align-items: center; justify-content: center; }\n  #wrap { position: relative; width: min(100vw, calc(100vh * 4 / 3)); aspect-ratio: 4 / 3;\n    container-type: inline-size; }\n  canvas { display: block; width: 100%; height: 100%; outline: none; }\n\n  /* ===== 시작·성공·게임 오버 화면 ===== */\n  .screen { position: absolute; inset: 0; display: flex; flex-direction: column;\n    align-items: center; justify-content: center; text-align: center; gap: 2.4cqw;\n    padding: 4cqw; color: #fff; background: rgba(8, 12, 36, 0.8); }\n  .hidden { display: none; }\n  .screen h1 { font-size: 8cqw; letter-spacing: 0.3cqw; }\n  .screen h1.success { color: #FFC83D; }\n  .screen p { font-size: 3.4cqw; line-height: 1.6; }\n  .screen .big { font-size: 6cqw; font-weight: 700; }\n  .rules { background: rgba(255, 255, 255, 0.08); border-radius: 2cqw; padding: 1.6cqw 3cqw; }\n  button { font-family: inherit; font-size: 4cqw; font-weight: 700; cursor: pointer;\n    min-height: max(48px, 8cqw); min-width: max(48px, 8cqw); padding: 1.2cqw 5cqw;\n    border: none; border-radius: 2cqw; background: #FFC83D; color: #1E2A4A; }\n  button:focus-visible { outline: 0.6cqw solid #fff; }\n\n  /* ===== 버전 표시 + 음소거 버튼 ===== */\n  #version { position: absolute; top: 1.5cqw; left: 1.5cqw; z-index: 5;\n    font-size: 2.2cqw; font-weight: 700; color: #1E2A4A; background: #FFC83D;\n    padding: 0.4cqw 1.4cqw; border-radius: 1cqw; }\n  #muteBtn { position: absolute; top: 1.5cqw; right: 1.5cqw; z-index: 6; padding: 0;\n    font-size: 4cqw; background: rgba(255, 255, 255, 0.15); color: #fff; }\n<\/style>\n<\/head>\n<body>\n<div id=\"wrap\">\n  <canvas id=\"game\" width=\"800\" height=\"600\" tabindex=\"0\"><\/canvas>\n  <div id=\"version\">버전 2<\/div>\n  <button id=\"muteBtn\" aria-label=\"효과음 켜기/끄기\">🔊<\/button>\n\n  <\!-- 시작 화면 -->\n  <div id=\"startScreen\" class=\"screen\">\n    <h1>별빛 탐험대<\/h1>\n    <p>우주 탐험가 '코스모'가 소행성 지대를 지나고 있어요.<br>\n       운석을 피하면서 별을 모아 우주선 연료를 채워 주세요!<\/p>\n    <p class=\"rules\">⬅️ ➡️ 방향키로 좌우 이동<br>\n       ⭐ 별 = 10점 · 🛡️ 보호막 = 5초 무적<br>\n       300점이면 미션 성공 · 운석 3번 충돌 시 게임 오버<br>\n       15초마다 운석이 빨라져요!<\/p>\n    <button id=\"startBtn\">게임 시작<\/button>\n  <\/div>\n\n  <\!-- 미션 성공 화면 -->\n  <div id=\"clearScreen\" class=\"screen hidden\">\n    <h1 class=\"success\">미션 성공!<\/h1>\n    <p class=\"big\">연료 충전 완료: <span id=\"clearScore\">0<\/span>점<\/p>\n    <button class=\"restart\">다시 시작<\/button>\n  <\/div>\n\n  <\!-- 게임 오버 화면 -->\n  <div id=\"overScreen\" class=\"screen hidden\">\n    <h1>게임 오버<\/h1>\n    <p class=\"big\">최종 점수: <span id=\"finalScore\">0<\/span>점<\/p>\n    <button class=\"restart\">다시 시작<\/button>\n  <\/div>\n<\/div>\n\n<script>\n// =====================================================================\n// [교사용 안내] 별빛 탐험대 버전 2 — 2차시 결과 수준(기능·디자인 개선)\n//  추가된 기능: 보호막 아이템, 15초마다 난이도 상승, 반짝임·흔들림 효과,\n//              효과음(음소거 버튼), 흐르는 별 배경, 300점 미션 성공 화면\n//\n//  ⚠ 수업용으로 \"일부러 남겨 둔 오류\" 4개 (코드에서 '의도된 오류'로 검색)\n//   1) 다시 시작해도 운석 속도·난이도 단계가 처음으로 돌아가지 않음\n//   2) 코스모가 화면 왼쪽·오른쪽 밖으로 나갈 수 있음\n//   3) 운석 충돌 범위가 그림보다 25px 넓어서 닿지 않아도 생명이 줄어듦\n//   4) 게임 오버 화면 뒤에서 운석이 계속 나오고 충돌 효과음이 남\n//  → 학생들과 함께 찾은 뒤, 버전 3에서 모두 고친 모습을 보여 줍니다.\n// =====================================================================\n\n// ----- 기본 설정 -----\nconst W = 800, H = 600;\nconst canvas = document.getElementById('game');\nconst ctx = canvas.getContext('2d');\n\nconst METEOR_SPEED = 220;     // 처음 운석 속도(1초에 220px)\nconst METEOR_INTERVAL = 0.8;  // 처음 운석 등장 간격(초)\nconst STAR_SPEED = 180;\nconst STAR_INTERVAL = 1.2;\nconst SHIELD_INTERVAL = 10;   // 보호막 아이템 등장 간격(초)\nconst SHIELD_TIME = 5;        // 보호막 유지 시간(초)\nconst LEVEL_TIME = 15;        // 난이도가 오르는 간격(초)\nconst LEVEL_SPEED_UP = 1.2;   // 난이도가 오를 때마다 속도 1.2배\nconst STAR_SCORE = 10;\nconst CLEAR_SCORE = 300;      // 미션 성공 점수\nconst MAX_LIVES = 3;\n\nlet state = 'start';          // start / play / clear(성공) / over(게임 오버)\nlet score = 0;\nlet lives = MAX_LIVES;\nconst player = { x: W / 2, y: 540, r: 22, speed: 380 };\nlet meteors = [], stars = [], shields = [], particles = [];\nlet meteorTimer = 0, starTimer = 0, shieldTimer = 0;\nlet shieldTime = 0;           // 남은 보호막 시간\nlet level = 1;                // 난이도 단계\nlet speedMul = 1;             // 현재 속도 배율\nlet levelTimer = 0;\nlet levelUpText = 0;          // \"단계 상승\" 글자를 보여 줄 남은 시간\nlet shakeTime = 0;            // 화면 흔들림 남은 시간\nconst keys = { left: false, right: false };\n\n// ----- 흐르는 별 배경 -----\nconst bgStars = [];\nfor (let i = 0; i < 90; i++) {\n  bgStars.push({ x: Math.random() * W, y: Math.random() * H,\n    speed: 20 + Math.random() * 60, size: Math.random() < 0.85 ? 1.5 : 2.5 });\n}\n\n// ----- 효과음 (Web Audio로 직접 만든 소리, 외부 파일 없음) -----\nlet audioCtx = null;\nlet muted = false;\nfunction initAudio() {\n  try {\n    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();\n    if (audioCtx.state === 'suspended') audioCtx.resume();\n  } catch (e) { audioCtx = null; }\n}\nfunction beep(freq, dur, type, vol, slideTo) {\n  if (muted || !audioCtx) return;\n  const t = audioCtx.currentTime;\n  const osc = audioCtx.createOscillator();\n  const gain = audioCtx.createGain();\n  osc.type = type || 'sine';\n  osc.frequency.setValueAtTime(freq, t);\n  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);\n  gain.gain.setValueAtTime(vol || 0.15, t);\n  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);\n  osc.connect(gain).connect(audioCtx.destination);\n  osc.start(t);\n  osc.stop(t + dur);\n}\nconst sound = {\n  star:   () => { beep(880, 0.1, 'triangle'); setTimeout(() => beep(1320, 0.12, 'triangle'), 60); },\n  hit:    () => beep(220, 0.35, 'sawtooth', 0.2, 55),\n  shield: () => beep(400, 0.35, 'square', 0.08, 1000),\n  block:  () => beep(600, 0.12, 'square', 0.08, 300),\n  level:  () => { beep(523, 0.12, 'triangle'); setTimeout(() => beep(784, 0.2, 'triangle'), 110); },\n  clear:  () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.25, 'triangle'), i * 130)),\n  over:   () => beep(400, 0.8, 'sawtooth', 0.15, 80)\n};\n\n// ----- 키보드 조작 -----\nwindow.addEventListener('keydown', (e) => {\n  if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }\n  if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }\n});\nwindow.addEventListener('keyup', (e) => {\n  if (e.key === 'ArrowLeft') keys.left = false;\n  if (e.key === 'ArrowRight') keys.right = false;\n});\n\n// ----- 버튼 연결 -----\nconst startScreen = document.getElementById('startScreen');\nconst clearScreen = document.getElementById('clearScreen');\nconst overScreen = document.getElementById('overScreen');\nconst muteBtn = document.getElementById('muteBtn');\ndocument.getElementById('startBtn').addEventListener('click', startGame);\ndocument.querySelectorAll('.restart').forEach(b => b.addEventListener('click', startGame));\nmuteBtn.addEventListener('click', () => {\n  muted = !muted;\n  muteBtn.textContent = muted ? '🔇' : '🔊';\n  canvas.focus();\n});\n\n// ----- 게임 시작 / 다시 시작 -----\nfunction startGame() {\n  initAudio();\n  score = 0;\n  lives = MAX_LIVES;\n  player.x = W / 2;\n  meteors = []; stars = []; shields = []; particles = [];\n  meteorTimer = 0; starTimer = 0; shieldTimer = 0;\n  shieldTime = 0;\n  shakeTime = 0;\n  keys.left = keys.right = false;\n  // ⚠ 의도된 오류 1: level, speedMul, levelTimer를 처음 값으로 돌려놓는 코드가 빠져 있음\n  state = 'play';\n  startScreen.classList.add('hidden');\n  clearScreen.classList.add('hidden');\n  overScreen.classList.add('hidden');\n  canvas.focus();\n}\n\nfunction gameOver() {\n  state = 'over';\n  document.getElementById('finalScore').textContent = score;\n  overScreen.classList.remove('hidden');\n  sound.over();\n}\n\nfunction missionClear() {\n  state = 'clear';\n  document.getElementById('clearScore').textContent = score;\n  clearScreen.classList.remove('hidden');\n  sound.clear();\n}\n\n// ----- 충돌 판정 -----\nfunction isTouching(a, b) {          // 별·보호막용: 그림 크기 그대로\n  return Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r;\n}\nfunction isHitByMeteor(p, m) {        // 운석용\n  // ⚠ 의도된 오류 3: 판정 범위에 25px을 더해서 그림보다 넓게 부딪힘\n  return Math.hypot(p.x - m.x, p.y - m.y) < p.r + m.r + 25;\n}\n\n// ----- 반짝임 효과(작은 조각들이 퍼짐) -----\nfunction burst(x, y, color, count) {\n  for (let i = 0; i < count; i++) {\n    const ang = Math.random() * Math.PI * 2;\n    const sp = 60 + Math.random() * 160;\n    particles.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,\n      life: 0.5 + Math.random() * 0.3, color });\n  }\n}\n\n// ----- 매 순간 게임 상태 바꾸기 -----\nfunction update(dt) {\n  // 배경 별과 효과 조각은 항상 움직임\n  bgStars.forEach(s => { s.y += s.speed * dt; if (s.y > H) { s.y = 0; s.x = Math.random() * W; } });\n  particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });\n  particles = particles.filter(p => p.life > 0);\n  if (shakeTime > 0) shakeTime -= dt;\n  if (levelUpText > 0) levelUpText -= dt;\n\n  // ⚠ 의도된 오류 4: 'over'(게임 오버) 상태에서도 멈추지 않도록 조건이 빠져 있음\n  if (state === 'start' || state === 'clear') return;\n\n  // 1) 코스모 이동\n  // ⚠ 의도된 오류 2: 화면 밖으로 나가지 못하게 막는 코드가 없음\n  if (keys.left) player.x -= player.speed * dt;\n  if (keys.right) player.x += player.speed * dt;\n\n  // 2) 15초마다 난이도 상승\n  levelTimer += dt;\n  if (levelTimer >= LEVEL_TIME) {\n    levelTimer = 0;\n    level += 1;\n    speedMul *= LEVEL_SPEED_UP;\n    levelUpText = 1.5;\n    sound.level();\n  }\n\n  // 3) 운석·별·보호막 만들기\n  meteorTimer += dt;\n  if (meteorTimer >= Math.max(0.35, METEOR_INTERVAL / speedMul)) {\n    meteorTimer = 0;\n    const r = 18 + Math.random() * 12;\n    meteors.push({ x: r + Math.random() * (W - 2 * r), y: -r, r, rot: Math.random() * 6 });\n  }\n  starTimer += dt;\n  if (starTimer >= STAR_INTERVAL) {\n    starTimer = 0;\n    stars.push({ x: 20 + Math.random() * (W - 40), y: -20, r: 16, t: 0 });\n  }\n  shieldTimer += dt;\n  if (shieldTimer >= SHIELD_INTERVAL) {\n    shieldTimer = 0;\n    shields.push({ x: 30 + Math.random() * (W - 60), y: -20, r: 18 });\n  }\n  if (shieldTime > 0) shieldTime = Math.max(0, shieldTime - dt);\n\n  // 4) 떨어뜨리기 + 화면 아래로 나간 것 지우기\n  meteors.forEach(m => { m.y += METEOR_SPEED * speedMul * dt; m.rot += dt; });\n  stars.forEach(s => { s.y += STAR_SPEED * dt; s.t += dt; });\n  shields.forEach(s => s.y += 160 * dt);\n  meteors = meteors.filter(m => m.y - m.r < H);\n  stars = stars.filter(s => s.y - s.r < H);\n  shields = shields.filter(s => s.y - s.r < H);\n\n  // 5) 별 획득: +10점, 반짝임\n  stars = stars.filter(s => {\n    if (isTouching(player, s)) {\n      score += STAR_SCORE;\n      burst(s.x, s.y, '#ffd23f', 14);\n      sound.star();\n      return false;\n    }\n    return true;\n  });\n\n  // 6) 보호막 획득: 5초 무적\n  shields = shields.filter(s => {\n    if (isTouching(player, s)) {\n      shieldTime = SHIELD_TIME;\n      burst(s.x, s.y, '#7fd6ff', 16);\n      sound.shield();\n      return false;\n    }\n    return true;\n  });\n\n  // 7) 운석 충돌: 보호막이 있으면 운석만 부서지고, 없으면 생명 -1 + 화면 흔들림\n  meteors = meteors.filter(m => {\n    if (isHitByMeteor(player, m)) {\n      if (shieldTime > 0) {\n        burst(m.x, m.y, '#7fd6ff', 10);\n        sound.block();\n      } else {\n        lives -= 1;\n        shakeTime = 0.3;\n        burst(player.x, player.y, '#ff6b6b', 12);\n        sound.hit();\n      }\n      return false;\n    }\n    return true;\n  });\n\n  // 8) 성공·실패 판정\n  if (state === 'play' && lives <= 0) gameOver();\n  else if (state === 'play' && score >= CLEAR_SCORE) missionClear();\n}\n\n// ----- 그리기 함수들 -----\nfunction drawStar(x, y, r, color) {\n  ctx.fillStyle = color;\n  ctx.beginPath();\n  for (let i = 0; i < 10; i++) {\n    const ang = -Math.PI / 2 + i * Math.PI / 5;\n    const rad = i % 2 === 0 ? r : r * 0.45;\n    ctx.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);\n  }\n  ctx.closePath();\n  ctx.fill();\n}\n\nfunction drawHeart(x, y, s) {\n  ctx.fillStyle = '#ff4d6d';\n  ctx.beginPath();\n  ctx.moveTo(x, y + s * 0.3);\n  ctx.bezierCurveTo(x, y, x - s / 2, y, x - s / 2, y + s * 0.3);\n  ctx.bezierCurveTo(x - s / 2, y + s * 0.6, x, y + s * 0.8, x, y + s);\n  ctx.bezierCurveTo(x, y + s * 0.8, x + s / 2, y + s * 0.6, x + s / 2, y + s * 0.3);\n  ctx.bezierCurveTo(x + s / 2, y, x, y, x, y + s * 0.3);\n  ctx.fill();\n}\n\nfunction drawMeteor(m) {\n  ctx.save();\n  ctx.translate(m.x, m.y);\n  ctx.rotate(m.rot);\n  ctx.fillStyle = '#8b6b4a';\n  ctx.beginPath(); ctx.arc(0, 0, m.r, 0, Math.PI * 2); ctx.fill();\n  ctx.fillStyle = '#6b4f35';  // 운석 구멍\n  ctx.beginPath(); ctx.arc(-m.r * 0.3, -m.r * 0.2, m.r * 0.28, 0, Math.PI * 2); ctx.fill();\n  ctx.beginPath(); ctx.arc(m.r * 0.35, m.r * 0.3, m.r * 0.2, 0, Math.PI * 2); ctx.fill();\n  ctx.restore();\n}\n\nfunction drawShieldItem(s) {\n  ctx.fillStyle = '#7fd6ff';\n  ctx.beginPath();\n  ctx.moveTo(s.x, s.y - s.r);\n  ctx.lineTo(s.x + s.r * 0.85, s.y - s.r * 0.55);\n  ctx.lineTo(s.x + s.r * 0.7, s.y + s.r * 0.4);\n  ctx.lineTo(s.x, s.y + s.r);\n  ctx.lineTo(s.x - s.r * 0.7, s.y + s.r * 0.4);\n  ctx.lineTo(s.x - s.r * 0.85, s.y - s.r * 0.55);\n  ctx.closePath();\n  ctx.fill();\n  ctx.fillStyle = '#1E2A4A';\n  ctx.font = \"bold 18px 'Malgun Gothic', sans-serif\";\n  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';\n  ctx.fillText('S', s.x, s.y);\n}\n\nfunction drawPlayer() {\n  const x = player.x, y = player.y;\n  ctx.fillStyle = '#b8c0cc';                                   // 등 뒤 산소통\n  ctx.fillRect(x - 18, y - 4, 36, 18);\n  ctx.fillStyle = '#ffffff';                                   // 몸통\n  ctx.beginPath(); ctx.ellipse(x, y + 8, 15, 13, 0, 0, Math.PI * 2); ctx.fill();\n  ctx.beginPath(); ctx.arc(x, y - 6, 15, 0, Math.PI * 2); ctx.fill();  // 헬멧\n  ctx.fillStyle = '#3aa0ff';                                   // 유리창\n  ctx.beginPath(); ctx.ellipse(x, y - 7, 10, 7, 0, 0, Math.PI * 2); ctx.fill();\n  ctx.fillStyle = 'rgba(255,255,255,0.7)';\n  ctx.beginPath(); ctx.arc(x - 4, y - 9, 2.5, 0, Math.PI * 2); ctx.fill();\n  if (shieldTime > 0) {                                        // 보호막 고리\n    ctx.strokeStyle = 'rgba(127, 214, 255, ' + (0.5 + 0.4 * Math.sin(performance.now() / 80)) + ')';\n    ctx.lineWidth = 4;\n    ctx.beginPath(); ctx.arc(x, y, player.r + 10, 0, Math.PI * 2); ctx.stroke();\n  }\n}\n\nfunction draw() {\n  ctx.save();\n  if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);\n\n  // 배경\n  ctx.fillStyle = '#05081a';\n  ctx.fillRect(-10, -10, W + 20, H + 20);\n  ctx.fillStyle = 'rgba(255,255,255,0.7)';\n  bgStars.forEach(s => ctx.fillRect(s.x, s.y, s.size, s.size));\n\n  // 아이템·운석·코스모·효과\n  stars.forEach(s => {\n    ctx.fillStyle = 'rgba(255, 210, 63, 0.25)';\n    ctx.beginPath(); ctx.arc(s.x, s.y, s.r + 6 + Math.sin(s.t * 8) * 3, 0, Math.PI * 2); ctx.fill();\n    drawStar(s.x, s.y, s.r, '#ffd23f');\n  });\n  shields.forEach(drawShieldItem);\n  meteors.forEach(drawMeteor);\n  drawPlayer();\n  particles.forEach(p => {\n    ctx.globalAlpha = Math.max(0, p.life * 1.6);\n    ctx.fillStyle = p.color;\n    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);\n  });\n  ctx.globalAlpha = 1;\n  ctx.restore();\n\n  // 점수·생명·단계·보호막 시간\n  ctx.fillStyle = '#fff';\n  ctx.font = \"bold 30px 'Malgun Gothic', sans-serif\";\n  ctx.textAlign = 'left'; ctx.textBaseline = 'top';\n  ctx.fillText('점수 ' + score + ' / ' + CLEAR_SCORE, 16, 56);\n  for (let i = 0; i < Math.max(0, lives); i++) drawHeart(34 + i * 40, 96, 30);\n  ctx.fillStyle = '#fff';\n  ctx.textAlign = 'center';\n  ctx.fillText('단계 ' + level, W / 2, 16);\n  if (shieldTime > 0) {\n    ctx.fillStyle = '#7fd6ff';\n    ctx.font = \"bold 28px 'Malgun Gothic', sans-serif\";\n    ctx.textAlign = 'left';\n    ctx.fillText('보호막 ' + shieldTime.toFixed(1) + '초', 16, 136);\n  }\n  if (levelUpText > 0 && state === 'play') {\n    ctx.fillStyle = '#FFC83D';\n    ctx.font = \"bold 48px 'Malgun Gothic', sans-serif\";\n    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';\n    ctx.fillText('단계 ' + level + '! 운석이 빨라져요', W / 2, H / 2 - 40);\n  }\n}\n\n// ----- 게임 반복 -----\nlet last = performance.now();\nfunction loop(now) {\n  const dt = Math.min((now - last) / 1000, 0.05);\n  last = now;\n  update(dt);\n  draw();\n  requestAnimationFrame(loop);\n}\nrequestAnimationFrame(loop);\n<\/script>\n<\/body>\n<\/html>\n", "v3": "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>별빛 탐험대 - 버전 3<\/title>\n<style>\n  /* ===== 화면 배치: 800×600 비율(4:3)을 유지하며 창 크기에 맞춰 확대·축소 ===== */\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  html, body { height: 100%; background: #05081a; overflow: hidden;\n    font-family: 'Pretendard', 'Malgun Gothic', sans-serif; }\n  body { display: flex; align-items: center; justify-content: center;\n    -webkit-user-select: none; user-select: none; }\n  #wrap { position: relative; width: min(100vw, calc(100vh * 4 / 3)); aspect-ratio: 4 / 3;\n    container-type: inline-size; }\n  canvas { display: block; width: 100%; height: 100%; outline: none; }\n\n  /* ===== 시작·성공·게임 오버·일시정지 화면 ===== */\n  .screen { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;\n    align-items: center; justify-content: center; text-align: center; gap: 2.2cqw;\n    padding: 4cqw; color: #fff; background: rgba(8, 12, 36, 0.82); }\n  .hidden { display: none !important; }\n  .screen h1 { font-size: 8cqw; letter-spacing: 0.3cqw; }\n  .screen h1.success { color: #FFC83D; }\n  .screen p { font-size: 3.2cqw; line-height: 1.6; }\n  .screen .big { font-size: 6cqw; font-weight: 700; }\n  .screen .best { font-size: 3.4cqw; color: #FFC83D; font-weight: 700; }\n  .screen .hint { font-size: 2.6cqw; opacity: 0.85; }\n  .rules { background: rgba(255, 255, 255, 0.08); border-radius: 2cqw; padding: 1.4cqw 3cqw; }\n  button { font-family: inherit; font-size: 4cqw; font-weight: 700; cursor: pointer;\n    min-height: max(48px, 8cqw); min-width: max(48px, 8cqw); padding: 1.2cqw 5cqw;\n    border: none; border-radius: 2cqw; background: #FFC83D; color: #1E2A4A;\n    touch-action: manipulation; }\n  button:focus-visible { outline: 0.6cqw solid #fff; }\n\n  /* ===== 버전 표시 + 오른쪽 위 버튼(일시정지·음소거) ===== */\n  #version { position: absolute; top: 1.5cqw; left: 1.5cqw; z-index: 20;\n    font-size: 2.2cqw; font-weight: 700; color: #1E2A4A; background: #FFC83D;\n    padding: 0.4cqw 1.4cqw; border-radius: 1cqw; }\n  #topBtns { position: absolute; top: 1.5cqw; right: 1.5cqw; z-index: 20; display: flex; gap: 1.2cqw; }\n  #topBtns button { padding: 0; font-size: 4cqw; background: rgba(255, 255, 255, 0.15); color: #fff; }\n\n  /* ===== 화면 터치 버튼(전자칠판·태블릿·스마트폰용) ===== */\n  .touchBtn { position: absolute; bottom: 2cqw; z-index: 5; width: 14cqw; height: 14cqw;\n    padding: 0; border-radius: 50%; font-size: 6cqw; color: #fff;\n    background: rgba(255, 255, 255, 0.18); border: 0.4cqw solid rgba(255, 255, 255, 0.45);\n    touch-action: none; }\n  .touchBtn.pressed { background: rgba(255, 200, 61, 0.55); }\n  #leftBtn { left: 2cqw; }\n  #rightBtn { right: 2cqw; }\n<\/style>\n<\/head>\n<body>\n<div id=\"wrap\">\n  <canvas id=\"game\" width=\"800\" height=\"600\" tabindex=\"0\"><\/canvas>\n  <div id=\"version\">버전 3<\/div>\n  <div id=\"topBtns\">\n    <button id=\"pauseBtn\" aria-label=\"일시정지\">⏸️<\/button>\n    <button id=\"muteBtn\" aria-label=\"효과음 켜기/끄기\">🔊<\/button>\n  <\/div>\n  <button id=\"leftBtn\" class=\"touchBtn hidden\" aria-label=\"왼쪽으로 이동\">◀<\/button>\n  <button id=\"rightBtn\" class=\"touchBtn hidden\" aria-label=\"오른쪽으로 이동\">▶<\/button>\n\n  <\!-- 시작 화면 -->\n  <div id=\"startScreen\" class=\"screen\">\n    <h1>별빛 탐험대<\/h1>\n    <p>우주 탐험가 '코스모'가 소행성 지대를 지나고 있어요.<br>\n       운석을 피하면서 별을 모아 우주선 연료를 채워 주세요!<\/p>\n    <p class=\"rules\">⬅️ ➡️ 방향키 또는 A·D 키 · 화면의 ◀ ▶ 버튼으로 이동<br>\n       ⭐ 별 = 10점 · 🛡️ 보호막 = 5초 무적 · P = 일시정지<br>\n       300점이면 미션 성공 · 운석 3번 충돌 시 게임 오버<\/p>\n    <p class=\"best\">최고 점수: <span class=\"bestScore\">0<\/span>점<\/p>\n    <button id=\"startBtn\">게임 시작<\/button>\n    <p class=\"hint\">스페이스바로도 시작할 수 있어요<\/p>\n  <\/div>\n\n  <\!-- 일시정지 화면 -->\n  <div id=\"pauseScreen\" class=\"screen hidden\">\n    <h1>잠깐 멈춤<\/h1>\n    <p>준비되면 계속하기를 누르세요. (P 키 또는 스페이스바)<\/p>\n    <button id=\"resumeBtn\">계속하기<\/button>\n  <\/div>\n\n  <\!-- 미션 성공 화면 -->\n  <div id=\"clearScreen\" class=\"screen hidden\">\n    <h1 class=\"success\">미션 성공!<\/h1>\n    <p class=\"big\">연료 충전 완료: <span id=\"clearScore\">0<\/span>점<\/p>\n    <p class=\"best\"><span class=\"newRecord hidden\">🏆 최고 기록 갱신! · <\/span>최고 점수: <span class=\"bestScore\">0<\/span>점<\/p>\n    <button class=\"restart\">다시 시작<\/button>\n    <p class=\"hint\">스페이스바로도 다시 시작할 수 있어요<\/p>\n  <\/div>\n\n  <\!-- 게임 오버 화면 -->\n  <div id=\"overScreen\" class=\"screen hidden\">\n    <h1>게임 오버<\/h1>\n    <p class=\"big\">최종 점수: <span id=\"finalScore\">0<\/span>점<\/p>\n    <p class=\"best\"><span class=\"newRecord hidden\">🏆 최고 기록 갱신! · <\/span>최고 점수: <span class=\"bestScore\">0<\/span>점<\/p>\n    <button class=\"restart\">다시 시작<\/button>\n    <p class=\"hint\">스페이스바로도 다시 시작할 수 있어요<\/p>\n  <\/div>\n<\/div>\n\n<script>\n// =====================================================================\n// [교사용 안내] 별빛 탐험대 버전 3 — 테스트·피드백 반영 최종 버전\n//  버전 2의 오류 4개 수정 (코드에서 '수정 1~4'로 검색)\n//   수정 1) 다시 시작하면 점수·생명·속도·단계·아이템·타이머 모두 처음으로\n//   수정 2) 코스모가 화면 밖으로 나가지 못함\n//   수정 3) 운석 충돌 범위를 그림 크기에 맞춤(4px 너그럽게)\n//   수정 4) 게임 오버·성공 화면에서는 게임이 완전히 멈춤\n//  조작 편의성: 화면 ◀ ▶ 터치 버튼, A·D 키, 스페이스바로 시작·재시작\n//  추가 기능: 최고 점수 저장, 일시정지(P 키·버튼, 창을 벗어나면 자동 일시정지)\n//  친구 피드백 반영: \"처음 3초는 운석이 안 나왔으면 좋겠다\" → 3·2·1 준비 카운트다운\n// =====================================================================\n\n// ----- 기본 설정 -----\nconst W = 800, H = 600;\nconst canvas = document.getElementById('game');\nconst ctx = canvas.getContext('2d');\n\nconst METEOR_SPEED = 220;\nconst METEOR_INTERVAL = 0.8;\nconst STAR_SPEED = 180;\nconst STAR_INTERVAL = 1.2;\nconst SHIELD_INTERVAL = 10;\nconst SHIELD_TIME = 5;\nconst LEVEL_TIME = 15;\nconst LEVEL_SPEED_UP = 1.2;\nconst STAR_SCORE = 10;\nconst CLEAR_SCORE = 300;\nconst MAX_LIVES = 3;\nconst READY_TIME = 3;         // 피드백 반영: 시작 후 3초 동안 준비 시간\nconst BEST_KEY = 'starlight_best_score';\n\nlet state = 'start';          // start / play / clear / over\nlet paused = false;\nlet score = 0;\nlet lives = MAX_LIVES;\nconst player = { x: W / 2, y: 540, r: 22, speed: 380 };\nlet meteors = [], stars = [], shields = [], particles = [];\nlet meteorTimer = 0, starTimer = 0, shieldTimer = 0;\nlet shieldTime = 0;\nlet level = 1;\nlet speedMul = 1;\nlet levelTimer = 0;\nlet levelUpText = 0;\nlet shakeTime = 0;\nlet readyTime = 0;            // 남은 준비 시간(카운트다운)\nconst keys = { left: false, right: false };    // 키보드\nconst touch = { left: false, right: false };   // 화면 버튼\n\n// ----- 최고 점수 저장(브라우저 저장소). 저장이 막힌 환경에서도 게임은 계속 동작 -----\nfunction loadBest() {\n  try { return parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { return 0; }\n}\nfunction saveBest(v) {\n  try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) { /* 저장 실패해도 무시 */ }\n}\nlet bestScore = loadBest();\nfunction showBest(isNew) {\n  document.querySelectorAll('.bestScore').forEach(el => el.textContent = bestScore);\n  document.querySelectorAll('.newRecord').forEach(el => el.classList.toggle('hidden', !isNew));\n}\nshowBest(false);\n\n// ----- 흐르는 별 배경 -----\nconst bgStars = [];\nfor (let i = 0; i < 90; i++) {\n  bgStars.push({ x: Math.random() * W, y: Math.random() * H,\n    speed: 20 + Math.random() * 60, size: Math.random() < 0.85 ? 1.5 : 2.5 });\n}\n\n// ----- 효과음 -----\nlet audioCtx = null;\nlet muted = false;\nfunction initAudio() {\n  try {\n    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();\n    if (audioCtx.state === 'suspended') audioCtx.resume();\n  } catch (e) { audioCtx = null; }\n}\nfunction beep(freq, dur, type, vol, slideTo) {\n  if (muted || !audioCtx) return;\n  const t = audioCtx.currentTime;\n  const osc = audioCtx.createOscillator();\n  const gain = audioCtx.createGain();\n  osc.type = type || 'sine';\n  osc.frequency.setValueAtTime(freq, t);\n  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);\n  gain.gain.setValueAtTime(vol || 0.15, t);\n  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);\n  osc.connect(gain).connect(audioCtx.destination);\n  osc.start(t);\n  osc.stop(t + dur);\n}\nconst sound = {\n  tick:   () => beep(660, 0.1, 'sine', 0.12),\n  go:     () => beep(990, 0.25, 'triangle', 0.15),\n  star:   () => { beep(880, 0.1, 'triangle'); setTimeout(() => beep(1320, 0.12, 'triangle'), 60); },\n  hit:    () => beep(220, 0.35, 'sawtooth', 0.2, 55),\n  shield: () => beep(400, 0.35, 'square', 0.08, 1000),\n  block:  () => beep(600, 0.12, 'square', 0.08, 300),\n  level:  () => { beep(523, 0.12, 'triangle'); setTimeout(() => beep(784, 0.2, 'triangle'), 110); },\n  clear:  () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.25, 'triangle'), i * 130)),\n  over:   () => beep(400, 0.8, 'sawtooth', 0.15, 80)\n};\n\n// ----- 키보드 조작: ← → / A D / P(일시정지) / 스페이스바(시작·재시작·계속) -----\n// e.code를 써서 한글 입력 상태에서도 A·D·P 키가 동작하도록 함\nwindow.addEventListener('keydown', (e) => {\n  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.left = true; e.preventDefault(); }\n  if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.right = true; e.preventDefault(); }\n  if (e.code === 'KeyP' && state === 'play') { setPaused(!paused); }\n  if (e.code === 'Space') {\n    e.preventDefault();\n    if (e.repeat) return;\n    if (state === 'play' && paused) setPaused(false);\n    else if (state !== 'play') startGame();\n  }\n});\nwindow.addEventListener('keyup', (e) => {\n  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;\n  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;\n});\n\n// ----- 화면 터치 버튼: 누르고 있는 동안 이동 -----\nfunction bindTouch(btn, dir) {\n  const on = (e) => { e.preventDefault(); touch[dir] = true; btn.classList.add('pressed'); };\n  const off = () => { touch[dir] = false; btn.classList.remove('pressed'); };\n  btn.addEventListener('pointerdown', on);\n  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, off));\n  btn.addEventListener('contextmenu', (e) => e.preventDefault());\n}\nconst leftBtn = document.getElementById('leftBtn');\nconst rightBtn = document.getElementById('rightBtn');\nbindTouch(leftBtn, 'left');\nbindTouch(rightBtn, 'right');\n\n// ----- 버튼 연결 -----\nconst startScreen = document.getElementById('startScreen');\nconst pauseScreen = document.getElementById('pauseScreen');\nconst clearScreen = document.getElementById('clearScreen');\nconst overScreen = document.getElementById('overScreen');\nconst muteBtn = document.getElementById('muteBtn');\nconst pauseBtn = document.getElementById('pauseBtn');\ndocument.getElementById('startBtn').addEventListener('click', startGame);\ndocument.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));\ndocument.querySelectorAll('.restart').forEach(b => b.addEventListener('click', startGame));\nmuteBtn.addEventListener('click', () => {\n  muted = !muted;\n  muteBtn.textContent = muted ? '🔇' : '🔊';\n  canvas.focus();\n});\npauseBtn.addEventListener('click', () => { if (state === 'play') setPaused(!paused); });\n\n// ----- 일시정지: 창을 벗어나거나 다른 탭으로 가면 자동으로 멈춤 -----\nfunction setPaused(v) {\n  paused = v;\n  pauseScreen.classList.toggle('hidden', !paused);\n  pauseBtn.textContent = paused ? '▶️' : '⏸️';\n  keys.left = keys.right = touch.left = touch.right = false;\n  if (!paused) canvas.focus();\n}\nwindow.addEventListener('blur', () => { if (state === 'play' && !paused) setPaused(true); });\ndocument.addEventListener('visibilitychange', () => {\n  if (document.hidden && state === 'play' && !paused) setPaused(true);\n});\n\nfunction setTouchVisible(v) {\n  leftBtn.classList.toggle('hidden', !v);\n  rightBtn.classList.toggle('hidden', !v);\n}\n\n// ----- 게임 시작 / 다시 시작 -----\n// 수정 1: 게임에 쓰이는 모든 값을 처음 상태로 되돌림\nfunction startGame() {\n  initAudio();\n  score = 0;\n  lives = MAX_LIVES;\n  player.x = W / 2;\n  meteors = []; stars = []; shields = []; particles = [];\n  meteorTimer = 0; starTimer = 0; shieldTimer = 0;\n  shieldTime = 0;\n  shakeTime = 0;\n  level = 1;              // 수정 1\n  speedMul = 1;           // 수정 1\n  levelTimer = 0;         // 수정 1\n  levelUpText = 0;\n  readyTime = READY_TIME; // 피드백 반영: 3초 준비\n  keys.left = keys.right = touch.left = touch.right = false;\n  paused = false;\n  pauseScreen.classList.add('hidden');\n  pauseBtn.textContent = '⏸️';\n  state = 'play';\n  startScreen.classList.add('hidden');\n  clearScreen.classList.add('hidden');\n  overScreen.classList.add('hidden');\n  setTouchVisible(true);\n  canvas.focus();\n}\n\nfunction finish(newState) {\n  state = newState;\n  const isNew = score > bestScore;\n  if (isNew) { bestScore = score; saveBest(bestScore); }\n  showBest(isNew);\n  setTouchVisible(false);\n  touch.left = touch.right = false;\n  if (newState === 'over') {\n    document.getElementById('finalScore').textContent = score;\n    overScreen.classList.remove('hidden');\n    sound.over();\n  } else {\n    document.getElementById('clearScore').textContent = score;\n    clearScreen.classList.remove('hidden');\n    sound.clear();\n  }\n}\n\n// ----- 충돌 판정 -----\nfunction isTouching(a, b) {\n  return Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r;\n}\nfunction isHitByMeteor(p, m) {\n  // 수정 3: 그림 크기와 같게, 4px 너그럽게(살짝 스친 정도는 봐줌)\n  return Math.hypot(p.x - m.x, p.y - m.y) < p.r + m.r - 4;\n}\n\nfunction burst(x, y, color, count) {\n  for (let i = 0; i < count; i++) {\n    const ang = Math.random() * Math.PI * 2;\n    const sp = 60 + Math.random() * 160;\n    particles.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,\n      life: 0.5 + Math.random() * 0.3, color });\n  }\n}\n\n// ----- 매 순간 게임 상태 바꾸기 -----\nfunction update(dt) {\n  if (paused) return;     // 일시정지 중에는 아무것도 움직이지 않음\n\n  bgStars.forEach(s => { s.y += s.speed * dt; if (s.y > H) { s.y = 0; s.x = Math.random() * W; } });\n  particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });\n  particles = particles.filter(p => p.life > 0);\n  if (shakeTime > 0) shakeTime -= dt;\n  if (levelUpText > 0) levelUpText -= dt;\n\n  // 수정 4: 플레이 중일 때만 게임이 진행됨(게임 오버·성공 화면에서는 멈춤)\n  if (state !== 'play') return;\n\n  // 1) 코스모 이동(키보드 또는 터치 버튼)\n  const goLeft = keys.left || touch.left;\n  const goRight = keys.right || touch.right;\n  if (goLeft) player.x -= player.speed * dt;\n  if (goRight) player.x += player.speed * dt;\n  // 수정 2: 화면 밖으로 나가지 못하게 막기\n  player.x = Math.max(player.r, Math.min(W - player.r, player.x));\n\n  // 2) 준비 카운트다운(피드백 반영): 3초 동안은 아무것도 떨어지지 않음\n  if (readyTime > 0) {\n    const before = Math.ceil(readyTime);\n    readyTime -= dt;\n    const after = Math.ceil(readyTime);\n    if (readyTime <= 0) sound.go();\n    else if (after !== before) sound.tick();\n    return;\n  }\n\n  // 3) 15초마다 난이도 상승\n  levelTimer += dt;\n  if (levelTimer >= LEVEL_TIME) {\n    levelTimer = 0;\n    level += 1;\n    speedMul *= LEVEL_SPEED_UP;\n    levelUpText = 1.5;\n    sound.level();\n  }\n\n  // 4) 운석·별·보호막 만들기\n  meteorTimer += dt;\n  if (meteorTimer >= Math.max(0.35, METEOR_INTERVAL / speedMul)) {\n    meteorTimer = 0;\n    const r = 18 + Math.random() * 12;\n    meteors.push({ x: r + Math.random() * (W - 2 * r), y: -r, r, rot: Math.random() * 6 });\n  }\n  starTimer += dt;\n  if (starTimer >= STAR_INTERVAL) {\n    starTimer = 0;\n    stars.push({ x: 20 + Math.random() * (W - 40), y: -20, r: 16, t: 0 });\n  }\n  shieldTimer += dt;\n  if (shieldTimer >= SHIELD_INTERVAL) {\n    shieldTimer = 0;\n    shields.push({ x: 30 + Math.random() * (W - 60), y: -20, r: 18 });\n  }\n  if (shieldTime > 0) shieldTime = Math.max(0, shieldTime - dt);\n\n  // 5) 떨어뜨리기 + 화면 아래로 나간 것 지우기\n  meteors.forEach(m => { m.y += METEOR_SPEED * speedMul * dt; m.rot += dt; });\n  stars.forEach(s => { s.y += STAR_SPEED * dt; s.t += dt; });\n  shields.forEach(s => s.y += 160 * dt);\n  meteors = meteors.filter(m => m.y - m.r < H);\n  stars = stars.filter(s => s.y - s.r < H);\n  shields = shields.filter(s => s.y - s.r < H);\n\n  // 6) 별 획득\n  stars = stars.filter(s => {\n    if (isTouching(player, s)) {\n      score += STAR_SCORE;\n      burst(s.x, s.y, '#ffd23f', 14);\n      sound.star();\n      return false;\n    }\n    return true;\n  });\n\n  // 7) 보호막 획득\n  shields = shields.filter(s => {\n    if (isTouching(player, s)) {\n      shieldTime = SHIELD_TIME;\n      burst(s.x, s.y, '#7fd6ff', 16);\n      sound.shield();\n      return false;\n    }\n    return true;\n  });\n\n  // 8) 운석 충돌\n  meteors = meteors.filter(m => {\n    if (isHitByMeteor(player, m)) {\n      if (shieldTime > 0) {\n        burst(m.x, m.y, '#7fd6ff', 10);\n        sound.block();\n      } else {\n        lives -= 1;\n        shakeTime = 0.3;\n        burst(player.x, player.y, '#ff6b6b', 12);\n        sound.hit();\n      }\n      return false;\n    }\n    return true;\n  });\n\n  // 9) 성공·실패 판정\n  if (lives <= 0) { lives = 0; finish('over'); }\n  else if (score >= CLEAR_SCORE) finish('clear');\n}\n\n// ----- 그리기 함수들 -----\nfunction drawStar(x, y, r, color) {\n  ctx.fillStyle = color;\n  ctx.beginPath();\n  for (let i = 0; i < 10; i++) {\n    const ang = -Math.PI / 2 + i * Math.PI / 5;\n    const rad = i % 2 === 0 ? r : r * 0.45;\n    ctx.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);\n  }\n  ctx.closePath();\n  ctx.fill();\n}\n\nfunction drawHeart(x, y, s) {\n  ctx.fillStyle = '#ff4d6d';\n  ctx.beginPath();\n  ctx.moveTo(x, y + s * 0.3);\n  ctx.bezierCurveTo(x, y, x - s / 2, y, x - s / 2, y + s * 0.3);\n  ctx.bezierCurveTo(x - s / 2, y + s * 0.6, x, y + s * 0.8, x, y + s);\n  ctx.bezierCurveTo(x, y + s * 0.8, x + s / 2, y + s * 0.6, x + s / 2, y + s * 0.3);\n  ctx.bezierCurveTo(x + s / 2, y, x, y, x, y + s * 0.3);\n  ctx.fill();\n}\n\nfunction drawMeteor(m) {\n  ctx.save();\n  ctx.translate(m.x, m.y);\n  ctx.rotate(m.rot);\n  ctx.fillStyle = '#8b6b4a';\n  ctx.beginPath(); ctx.arc(0, 0, m.r, 0, Math.PI * 2); ctx.fill();\n  ctx.fillStyle = '#6b4f35';\n  ctx.beginPath(); ctx.arc(-m.r * 0.3, -m.r * 0.2, m.r * 0.28, 0, Math.PI * 2); ctx.fill();\n  ctx.beginPath(); ctx.arc(m.r * 0.35, m.r * 0.3, m.r * 0.2, 0, Math.PI * 2); ctx.fill();\n  ctx.restore();\n}\n\nfunction drawShieldItem(s) {\n  ctx.fillStyle = '#7fd6ff';\n  ctx.beginPath();\n  ctx.moveTo(s.x, s.y - s.r);\n  ctx.lineTo(s.x + s.r * 0.85, s.y - s.r * 0.55);\n  ctx.lineTo(s.x + s.r * 0.7, s.y + s.r * 0.4);\n  ctx.lineTo(s.x, s.y + s.r);\n  ctx.lineTo(s.x - s.r * 0.7, s.y + s.r * 0.4);\n  ctx.lineTo(s.x - s.r * 0.85, s.y - s.r * 0.55);\n  ctx.closePath();\n  ctx.fill();\n  ctx.fillStyle = '#1E2A4A';\n  ctx.font = \"bold 18px 'Malgun Gothic', sans-serif\";\n  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';\n  ctx.fillText('S', s.x, s.y);\n}\n\nfunction drawPlayer() {\n  const x = player.x, y = player.y;\n  ctx.fillStyle = '#b8c0cc';\n  ctx.fillRect(x - 18, y - 4, 36, 18);\n  ctx.fillStyle = '#ffffff';\n  ctx.beginPath(); ctx.ellipse(x, y + 8, 15, 13, 0, 0, Math.PI * 2); ctx.fill();\n  ctx.beginPath(); ctx.arc(x, y - 6, 15, 0, Math.PI * 2); ctx.fill();\n  ctx.fillStyle = '#3aa0ff';\n  ctx.beginPath(); ctx.ellipse(x, y - 7, 10, 7, 0, 0, Math.PI * 2); ctx.fill();\n  ctx.fillStyle = 'rgba(255,255,255,0.7)';\n  ctx.beginPath(); ctx.arc(x - 4, y - 9, 2.5, 0, Math.PI * 2); ctx.fill();\n  if (shieldTime > 0) {\n    ctx.strokeStyle = 'rgba(127, 214, 255, ' + (0.5 + 0.4 * Math.sin(performance.now() / 80)) + ')';\n    ctx.lineWidth = 4;\n    ctx.beginPath(); ctx.arc(x, y, player.r + 10, 0, Math.PI * 2); ctx.stroke();\n  }\n}\n\nfunction draw() {\n  ctx.save();\n  if (shakeTime > 0 && !paused) ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);\n\n  ctx.fillStyle = '#05081a';\n  ctx.fillRect(-10, -10, W + 20, H + 20);\n  ctx.fillStyle = 'rgba(255,255,255,0.7)';\n  bgStars.forEach(s => ctx.fillRect(s.x, s.y, s.size, s.size));\n\n  stars.forEach(s => {\n    ctx.fillStyle = 'rgba(255, 210, 63, 0.25)';\n    ctx.beginPath(); ctx.arc(s.x, s.y, s.r + 6 + Math.sin(s.t * 8) * 3, 0, Math.PI * 2); ctx.fill();\n    drawStar(s.x, s.y, s.r, '#ffd23f');\n  });\n  shields.forEach(drawShieldItem);\n  meteors.forEach(drawMeteor);\n  drawPlayer();\n  particles.forEach(p => {\n    ctx.globalAlpha = Math.max(0, p.life * 1.6);\n    ctx.fillStyle = p.color;\n    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);\n  });\n  ctx.globalAlpha = 1;\n  ctx.restore();\n\n  // 점수·생명·단계·보호막 시간\n  ctx.fillStyle = '#fff';\n  ctx.font = \"bold 30px 'Malgun Gothic', sans-serif\";\n  ctx.textAlign = 'left'; ctx.textBaseline = 'top';\n  ctx.fillText('점수 ' + score + ' / ' + CLEAR_SCORE, 16, 56);\n  for (let i = 0; i < lives; i++) drawHeart(34 + i * 40, 96, 30);\n  ctx.fillStyle = '#fff';\n  ctx.textAlign = 'center';\n  ctx.fillText('단계 ' + level, W / 2, 16);\n  if (shieldTime > 0) {\n    ctx.fillStyle = '#7fd6ff';\n    ctx.font = \"bold 28px 'Malgun Gothic', sans-serif\";\n    ctx.textAlign = 'left';\n    ctx.fillText('보호막 ' + shieldTime.toFixed(1) + '초', 16, 136);\n  }\n\n  // 준비 카운트다운(피드백 반영)\n  if (state === 'play' && readyTime > 0) {\n    ctx.fillStyle = '#FFC83D';\n    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';\n    ctx.font = \"bold 40px 'Malgun Gothic', sans-serif\";\n    ctx.fillText('준비!', W / 2, H / 2 - 90);\n    ctx.font = \"bold 120px 'Malgun Gothic', sans-serif\";\n    ctx.fillText(String(Math.ceil(readyTime)), W / 2, H / 2);\n  }\n  if (levelUpText > 0 && state === 'play') {\n    ctx.fillStyle = '#FFC83D';\n    ctx.font = \"bold 48px 'Malgun Gothic', sans-serif\";\n    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';\n    ctx.fillText('단계 ' + level + '! 운석이 빨라져요', W / 2, H / 2 - 40);\n  }\n}\n\n// ----- 게임 반복 -----\nlet last = performance.now();\nfunction loop(now) {\n  const dt = Math.min((now - last) / 1000, 0.05);\n  last = now;\n  update(dt);\n  draw();\n  requestAnimationFrame(loop);\n}\nrequestAnimationFrame(loop);\n<\/script>\n<\/body>\n<\/html>\n"};
+
+// ----- 저장소(실패해도 멈추지 않게) -----
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+// ----- 내용 작성 도우미 -----
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function P(text, label) {           // 복사 버튼이 있는 프롬프트 블록(【 】 빈칸 강조)
+  const body = esc(text.trim()).replace(/【([^】]*)】/g, '<mark>【$1】</mark>');
+  return '<div class="prompt">' + (label ? '<span class="label">' + esc(label) + '</span>' : '') +
+    '<pre>' + body + '</pre><button class="copyBtn" type="button">📋 복사</button></div>';
+}
+let tabSeq = 0;
+function TABS(list) {               // [{t:'제목', h:'내용 HTML'}]
+  const id = 'tab' + (tabSeq++);
+  return '<div class="tabs" id="' + id + '"><div class="tabBar" role="tablist">' +
+    list.map((x, i) => '<button class="tabBtn' + (i === 0 ? ' on' : '') + '" role="tab" type="button" data-i="' + i + '">' + x.t + '</button>').join('') +
+    '</div>' + list.map((x, i) => '<div class="tabPanel' + (i === 0 ? ' on' : '') + '" data-i="' + i + '">' + x.h + '</div>').join('') + '</div>';
+}
+function GAME(v, withPrompts) {     // 예시 게임 실행기 자리
+  return '<div class="player" data-v="' + v + '" data-prompts="' + (withPrompts ? 1 : 0) + '"></div>';
+}
+function TABLE(head, rows) {
+  return '<table><thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+}
+
+// =====================================================================
+// 프롬프트 템플릿과 별빛 탐험대 예시 (웹 활동지·지도안과 같은 문장)
+// =====================================================================
+const KEEP = '지금 잘 작동하는 【이동, 점수, 생명, 다시 시작】 기능은 바꾸지 말고,';
+const TPL = {
+  t1: `너는 게임 개발자야. 나는 【게임 제목】이라는 게임을 만들고 싶어.
+- 주제와 콘셉트: 【 】
+- 플레이어 캐릭터: 【 】
+- 게임 목표: 【 】
+- 조작 방법: 【 】
+- 점수 얻는 방법: 【 】
+- 성공 조건: 【 】
+- 실패 조건: 【 】
+- 화면 모습: 【 】
+- 꼭 필요한 기능 3가지: 【 】 / 【 】 / 【 】
+- 알고리즘
+  · 입력 → 처리 → 출력: 【 】 → 【 】 → 【 】
+  · 조건(만약 ~라면): 【 】
+  · 반복(~하는 동안): 【 】
+
+HTML 파일 1개로 만들어 줘. 외부 파일이나 인터넷 연결 없이 실행되게 해 줘.
+시작 화면, 조작 방법 설명, 점수 표시, 게임 종료 화면, 다시 시작 버튼을 넣어 줘.
+키보드와 화면 터치 버튼 둘 다로 조작할 수 있게 해 줘.
+코드는 생략하지 말고 처음부터 끝까지 전부 보여 줘.`,
+  t2: `지금 잘 작동하는 【유지할 기능】 기능은 바꾸지 말고, 【추가할 기능】을 추가해 줘.
+- 언제 나타나는지: 【 】
+- 무엇이 어떻게 되는지: 【 】
+- 화면에 어떻게 보이는지: 【 】
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t3: `지금 잘 작동하는 【유지할 기능】 기능은 바꾸지 말고, 디자인만 바꿔 줘.
+- 바꿀 부분: 【배경 / 캐릭터 / 글자 / 효과 중에서】
+- 원하는 모습: 【색, 모양, 움직임을 구체적으로】
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t4: `지금 잘 작동하는 【유지할 기능】 기능은 바꾸지 말고, 난이도를 조절해 줘.
+- 무엇을: 【속도 / 개수 / 시간 / 크기】
+- 얼마나: 【숫자로! 예: 1.5배, 3초마다, 2개 더】
+- 언제: 【처음부터 / 시간이 지날수록 / 점수가 ~점이 되면】
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t5: `게임에 오류가 있어.
+- 상황: 【무엇을 했을 때】
+- 기대한 결과: 【원래 어떻게 되어야 하는지】
+- 실제 결과: 【지금 어떻게 되는지】
+지금 잘 작동하는 【유지할 기능】 기능은 그대로 두고, 이 문제만 고쳐 줘.
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t6: `친구가 내 게임을 해 보고 이런 피드백을 줬어: 【피드백 내용】
+나는 이 피드백을 이렇게 반영하고 싶어: 【내가 정한 수정 방법】
+지금 잘 작동하는 【유지할 기능】 기능은 바꾸지 말고, 이 부분만 수정해 줘.
+수정한 전체 코드를 생략 없이 보여 줘.`
+};
+const EX = {
+  t1: `너는 게임 개발자야. 나는 '별빛 탐험대'라는 게임을 만들고 싶어.
+- 주제와 콘셉트: 우주 탐험가가 소행성 지대를 지나며 별을 모아 우주선 연료를 채우는 게임
+- 플레이어 캐릭터: 우주 탐험가 '코스모'
+- 게임 목표: 위에서 떨어지는 운석을 피하면서 별을 모아 점수 얻기
+- 조작 방법: 키보드 ← → 키로 좌우 이동
+- 점수 얻는 방법: 별 1개를 먹으면 10점
+- 성공 조건: 300점이 되면 '미션 성공' 화면
+- 실패 조건: 운석에 3번 부딪히면 게임 오버 (생명 3개를 하트로 표시)
+- 화면 모습: 코스모는 화면 아래쪽에 있고, 운석과 별이 위에서 떨어짐
+- 꼭 필요한 기능 3가지: 좌우 이동 / 운석과 별이 위에서 떨어짐 / 점수와 생명 표시
+- 알고리즘
+  · 입력 → 처리 → 출력: ← → 키를 누름 → 코스모의 x좌표를 바꿈 → 코스모가 좌우로 이동
+  · 조건(만약 ~라면): 별에 닿으면 점수 +10 / 운석에 닿으면 생명 1 감소 / 생명이 0이면 게임 오버 / 300점이면 미션 성공
+  · 반복(~하는 동안): 게임 오버가 될 때까지 운석과 별을 위에서 계속 떨어뜨림
+
+HTML 파일 1개로 만들어 줘. 외부 파일이나 인터넷 연결 없이 실행되게 해 줘.
+시작 화면, 조작 방법 설명, 점수 표시, 게임 종료 화면, 다시 시작 버튼을 넣어 줘.
+키보드와 화면 터치 버튼 둘 다로 조작할 수 있게 해 줘.
+코드는 생략하지 말고 처음부터 끝까지 전부 보여 줘.`,
+  t2: `지금 잘 작동하는 이동, 점수, 생명, 다시 시작 기능은 바꾸지 말고, 보호막 아이템을 추가해 줘.
+- 언제 나타나는지: 10초마다 위에서 하나씩 떨어짐
+- 무엇이 어떻게 되는지: 먹으면 5초 동안 운석에 부딪혀도 생명이 줄지 않음
+- 화면에 어떻게 보이는지: 코스모 주위에 파란 고리, 남은 시간을 숫자로 표시
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t2b: `1차시에 요청했는데 빠진 기능이 있어.
+지금 잘 작동하는 이동, 점수, 생명, 다시 시작 기능은 바꾸지 말고,
+300점이 되면 '미션 성공' 화면과 다시 시작 버튼이 나오게 해 줘.
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t3: `지금 잘 작동하는 이동, 점수, 생명, 다시 시작, 보호막 기능은 바꾸지 말고, 디자인만 바꿔 줘.
+- 바꿀 부분: 효과와 배경
+- 원하는 모습: 별을 먹으면 노란 조각이 반짝이며 퍼지고, 운석에 부딪히면 화면이 0.3초 흔들림.
+  효과음을 넣고 음소거 버튼도 만들어 줘. 배경에는 작은 별들이 천천히 아래로 흘러감
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t3bad: `별을 먹으면 반짝이고, 운석에 부딪히면 화면이 흔들리게 해 줘.
+효과음과 음소거 버튼도 넣고, 배경에 별이 흘러가게 해 줘.`,
+  t4: `지금 잘 작동하는 이동, 점수, 생명, 다시 시작, 보호막 기능은 바꾸지 말고, 난이도를 조절해 줘.
+- 무엇을: 운석이 떨어지는 속도
+- 얼마나: 1.2배씩 빨라지게
+- 언제: 15초마다. 지금 몇 단계인지 화면 위쪽에 '단계 1'처럼 보여 줘
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t5: `게임에 오류가 있어.
+- 상황: 게임 오버 후 [다시 시작] 버튼을 눌렀을 때
+- 기대한 결과: 점수 0점, 생명 3개, 단계 1, 처음 속도로 돌아와야 함
+- 실제 결과: 점수와 생명은 돌아오는데 단계와 운석 속도는 이전 그대로임
+지금 잘 작동하는 이동, 점수, 보호막 기능은 그대로 두고, 이 문제만 고쳐 줘.
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t5b: `게임에 오류가 있어.
+- 상황: → 키를 계속 누르고 있을 때
+- 기대한 결과: 코스모가 화면 오른쪽 끝에서 멈춰야 함
+- 실제 결과: 화면 밖으로 사라짐 (왼쪽도 마찬가지)
+지금 잘 작동하는 점수, 생명, 보호막, 다시 시작 기능은 그대로 두고, 이 문제만 고쳐 줘.
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t5c: `게임에 오류가 있어.
+- 상황: 운석이 코스모 옆을 지나갈 때
+- 기대한 결과: 실제로 닿았을 때만 생명이 1 줄어야 함
+- 실제 결과: 닿지 않았는데도 생명이 줄어듦
+지금 잘 작동하는 이동, 점수, 보호막, 다시 시작 기능은 그대로 두고, 충돌 범위를 그림 크기에 맞게 고쳐 줘.
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t5d: `게임에 오류가 있어.
+- 상황: 게임 오버 화면이 나왔을 때
+- 기대한 결과: 운석과 효과음이 모두 멈춰야 함
+- 실제 결과: 뒤에서 운석이 계속 떨어지고 부딪히는 소리가 남
+지금 잘 작동하는 이동, 점수, 보호막, 다시 시작 기능은 그대로 두고, 이 문제만 고쳐 줘.
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t2c: `지금 잘 작동하는 이동, 점수, 생명, 보호막, 다시 시작 기능은 바꾸지 말고, 조작을 더 편하게 해 줘.
+- A·D 키로도 움직이게, 화면 아래 양쪽에 ◀ ▶ 터치 버튼(누르고 있는 동안 이동)
+- 스페이스바로 시작·다시 시작, P 키와 버튼으로 일시정지
+- 최고 점수를 저장해서 시작 화면과 종료 화면에 보여 줘
+수정한 전체 코드를 생략 없이 보여 줘.`,
+  t6: `친구가 내 게임을 해 보고 이런 피드백을 줬어: "시작하자마자 운석이 떨어져서 준비할 시간이 없었어."
+나는 이 피드백을 이렇게 반영하고 싶어: 시작하면 화면 가운데에 3, 2, 1 카운트다운을 보여 주고, 그동안은 운석과 별이 나오지 않게.
+지금 잘 작동하는 이동, 점수, 생명, 보호막, 다시 시작 기능은 바꾸지 말고, 이 부분만 수정해 줘.
+수정한 전체 코드를 생략 없이 보여 줘.`
+};
+
+// ----- 버전별 설명(예시 게임 실행기 아래에 표시) -----
+const VERS = {
+  v1: { name: '버전 1', when: '1차시 결과',
+    desc: '좌우 이동, 운석 피하기, 별 점수, 생명 3개, 게임 오버, 다시 시작. 운석 속도는 고정.',
+    note: '🔍 AI가 빠뜨린 것: 프롬프트에 썼는데도 <b>화면 터치 버튼</b>과 <b>300점 미션 성공 화면</b>이 없음 → "내 기획과 다른 점"',
+    prompts: [['① 최초 게임 제작', EX.t1]] },
+  v2: { name: '버전 2', when: '2차시 결과',
+    desc: '보호막 아이템, 15초마다 빨라지는 운석, 반짝임·흔들림 효과, 효과음, 흐르는 배경, 300점 성공 화면.',
+    note: '🐞 숨은 오류 4개가 있어요. 직접 찾아보세요! (유지 문장을 빠뜨린 ③ 요청 뒤에 생김)',
+    prompts: [['② 기능 추가 – 보호막', EX.t2], ['② 빠진 기능 보완 – 성공 화면', EX.t2b], ['④ 난이도 조절', EX.t4], ['③ 디자인 변경 ⚠ 유지 문장을 빠뜨린 요청', EX.t3bad]] },
+  v3: { name: '버전 3', when: '3차시 결과',
+    desc: '오류 4개 수정, ◀ ▶ 터치 버튼·A/D 키, 스페이스바 시작, 일시정지, 최고 점수 저장, 3·2·1 카운트다운.',
+    note: '✅ 테스트로 찾은 오류를 하나씩 고치고, 친구 피드백 1개를 골라 반영함',
+    prompts: [['⑤ 오류 수정 – 다시 시작', EX.t5], ['⑤ 오류 수정 – 화면 밖 이동', EX.t5b], ['⑤ 오류 수정 – 충돌 범위', EX.t5c], ['⑤ 오류 수정 – 게임 오버 후 진행', EX.t5d], ['② 기능 추가 – 조작 편의', EX.t2c], ['⑥ 피드백 반영 – 카운트다운', EX.t6]] }
+};
+
+// ----- 게임 유형 / 조합표 -----
+const TYPES = [
+  ['장애물 피하기', '떨어지거나 다가오는 장애물을 피해요', '쏟아지는 숙제 피하기', '★'],
+  ['아이템 받기', '떨어지는 물건을 받아 점수를 모아요', '급식실에서 떨어지는 반찬 받기', '★'],
+  ['두더지 잡기', '나타났다 사라지는 대상을 빨리 클릭해요', '교실에 숨은 모기 잡기', '★'],
+  ['타이밍 게임', '알맞은 순간에 버튼을 눌러요', '줄넘기 박자 맞추기', '★★'],
+  ['퀴즈 게임', '문제를 풀고 맞히면 점수를 얻어요', '속담 빈칸 채우기 퀴즈', '★★'],
+  ['카드 짝 맞추기', '카드를 뒤집어 같은 그림을 찾아요', '정보 용어와 뜻 짝 맞추기', '★★'],
+  ['점프 액션', '점프해서 장애물을 뛰어넘어요', '등굣길 물웅덩이 뛰어넘기', '★★★'],
+  ['미로 탈출', '길을 찾아 출구까지 가요', '시험지 미로에서 탈출하기', '★★★']
+];
+const COMBO = {
+  topic: ['급식실', '교실', '운동장', '바닷속', '숲속', '우주정거장', '도서관', '눈 덮인 산'],
+  char: ['수저', '지우개', '고양이', '로봇', '물방울', '펭귄', '종이비행기', '다람쥐'],
+  type: TYPES.map(t => t[0])
+};
+
+const TROUBLE = TABLE(['이런 일이 생기면', '이렇게 해 보세요'], [
+  ['파일이 메모장으로 열려요', '파일 이름 끝이 <b>.html.txt</b>인지 확인 → 다른 이름으로 저장에서 파일 형식 <b>모든 파일</b>로 다시 저장'],
+  ['한글이 깨져요', '메모장 저장 창 아래 <b>인코딩: UTF-8</b>로 다시 저장'],
+  ['하얀 화면만 나와요', 'AI에게 "코드가 중간에 끊긴 것 같아. 처음부터 끝까지 전체 코드를 다시 보여 줘."'],
+  ['키보드가 안 먹혀요', '게임 화면을 <b>한 번 클릭</b>한 뒤 다시 조작'],
+  ['지난 시간 파일이 없어요', '웹 활동지 ②의 내 프롬프트 기록을 📋 복사해 AI에 다시 입력하기']
+]);
+
+const CHECK9 = [
+  '조작 – 키를 누르고 있을 때 / 뗐을 때 / 두 키를 동시에 눌렀을 때',
+  '점수 – 별(아이템) 3개를 먹으면 점수가 정확히 맞는지',
+  '충돌 – 살짝 스칠 때, 닿지 않았는데 생명이 줄지 않는지',
+  '성공·실패 – 일부러 져 보기 / 일부러 이겨 보기',
+  '난이도 – 처음 하는 사람이 30초 안에 지지 않는지, 너무 쉽지 않은지',
+  '종료 화면 – 최종 점수가 보이는지',
+  '다시 시작 – 점수·생명·속도가 처음 상태로 돌아오는지',
+  '화면 디자인 – 글자·캐릭터가 잘 보이는지, 화면 밖으로 나가는 것은 없는지',
+  '사용자 편의 – 설명 없이도 조작법을 알 수 있는지'
+];
+
+// =====================================================================
+// 메뉴별 카드
+// =====================================================================
+const SECTIONS = [
+{ id: 'overview', menu: '수업 개요', cards: [
+  { title: '우리 반 게임 제작 스튜디오에 오신 것을 환영해요', html: () =>
+    '<p class="lead">3차시 동안 여러분은 스튜디오의 신입 개발자가 되어, 생성형 AI와 함께 나만의 게임을 기획하고 만들고 출시합니다.</p>' +
+    TABLE(['차시', '스튜디오 단계', '핵심 질문', '남길 것'], [
+      ['1차시', '🧩 기획 회의', '내 아이디어를 규칙으로 바꿀 수 있을까?', '게임 기획서, 프롬프트 ①, <b>v1 파일</b>'],
+      ['2차시', '🛠️ 개발·테스트', '내 게임이 정말 내 의도대로 작동할까?', '프롬프트 ②~⑤, ③ 테스트 기록, <b>v2 파일</b>'],
+      ['3차시', '🎉 출시 페스티벌', '다른 사람이 해도 재미있고 이해될까?', '④ 피드백, 프롬프트 ⑥, <b>v3 파일</b>, ⑤ 성찰']
+    ]) +
+    '<div class="box think"><b>핵심 원칙</b><br>"AI가 만든 게임" ❌ → "<b>내가 AI를 지휘해서 만든 게임</b>" ⭕<br>' +
+    '그래서 기획서, 프롬프트, 테스트 기록, v1·v2·v3 파일을 모두 남깁니다.</div>' },
+  { title: '수업 목표', html: () =>
+    '<ol><li>자신의 아이디어를 구체적인 게임 규칙으로 표현할 수 있다.</li>' +
+    '<li>원하는 결과를 얻기 위한 프롬프트를 작성할 수 있다.</li>' +
+    '<li>생성형 AI와 협력하여 게임을 구현할 수 있다.</li>' +
+    '<li>게임을 테스트하고 오류를 발견하여 개선할 수 있다.</li>' +
+    '<li>친구의 작품을 체험하고 건설적인 피드백을 제공할 수 있다.</li>' +
+    '<li>생성형 AI가 만들어 준 결과를 비판적으로 검토할 수 있다.</li></ol>' },
+  { title: '우리 게임에 꼭 들어갈 것', html: () =>
+    '<div class="grid2"><div class="mini"><b>✅ 필수 기능 7가지</b><ol>' +
+    '<li>게임 시작 화면</li><li>게임 설명·조작 방법</li><li>실제 게임 플레이</li><li>점수 또는 진행 상태 표시</li>' +
+    '<li>성공 또는 실패 판정</li><li>게임 종료 화면</li><li>다시 시작 버튼</li></ol></div>' +
+    '<div class="mini"><b>➕ 선택 기능 (1~2개만 골라요)</b><ul>' +
+    '<li>난이도 선택 · 제한 시간 · 효과음</li><li>아이템 · 스테이지</li><li>최고 점수 저장 · 캐릭터 선택</li></ul>' +
+    '<p class="small">만들지 않아요: 멀티플레이, 서버·로그인, 3D, 랭킹 서버</p></div></div>' +
+    '<div class="box tip">유명 게임을 그대로 따라 하지 말고, <b>주제·캐릭터·규칙 중 최소 1가지</b>는 꼭 내 아이디어로 바꿔요.</div>' },
+  { title: 'AI가 만든 코드를 파일로 저장하는 방법', html: () =>
+    TABS([
+      { t: '방법 A · 미리보기가 있을 때', h: '<ol><li>AI 화면의 <b>미리보기(실행)</b>로 게임이 잘 되는지 먼저 확인</li>' +
+        '<li>코드 블록의 <b>복사</b> 버튼으로 전체 코드 복사</li><li>아래 방법 B의 2번부터 똑같이 저장</li></ol>' },
+      { t: '방법 B · 메모장으로 저장', h: '<ol><li>AI가 준 코드를 <b>처음부터 끝까지</b> 복사</li>' +
+        '<li>메모장을 열고 붙여넣기</li><li>[파일] → [다른 이름으로 저장]</li>' +
+        '<li>파일 형식: <b>모든 파일</b> · 인코딩: <b>UTF-8</b></li>' +
+        '<li>파일 이름 끝에 <b>.html</b>을 붙여 저장 → 더블클릭해서 실행</li></ol>' }
+    ]) +
+    '<div class="box think"><b>파일 이름 규칙</b>: 학번_게임제목_v번호.html<br>예) 10312_별줍기_v1.html → v2, v3는 <b>덮어쓰지 말고 따로</b> 저장</div>' +
+    '<p class="small">이름 대신 학번을 써요. 개인정보는 AI에도, 파일 이름에도 넣지 않아요.</p>' },
+  { title: '예시 게임 「별빛 탐험대」 제작 과정', html: () =>
+    '<p>같은 게임이 3차시 동안 어떻게 바뀌는지 직접 해 보고, 버전마다 어떤 프롬프트를 썼는지 확인해요.</p>' + GAME('v1', true) }
+]},
+
+{ id: 's1', menu: '1차시', title: '1차시 · 나는 게임 기획자', cards: [
+  { title: '오늘의 목표', html: () =>
+    '<ul class="lead"><li>나는 내 게임 아이디어를 5가지 요소로 정리할 수 있다.</li>' +
+    '<li>나는 기획서를 프롬프트로 옮겨 AI에게 첫 게임을 만들게 할 수 있다.</li>' +
+    '<li>나는 AI가 만든 결과에서 내 기획과 다른 점을 찾을 수 있다.</li></ul>' +
+    '<div class="box tip"><b>오늘 남길 것</b> (웹 활동지): ① 게임 기획서, ② 프롬프트 ① 기록, <b>v1 파일</b></div>' },
+  { min: 5, step: '도입 및 예시 게임 체험', title: '오늘부터 여러분은 게임 개발자', html: () =>
+    GAME('v1', false) +
+    '<div class="box think">🤔 이 게임은 <b>몇 개의 규칙</b>으로 이루어져 있을까?</div>' +
+    '<div class="box warn"><b>AI와 일할 때 약속 3가지</b><br>① 이름·학교·전화번호·사진 등 개인정보는 입력하지 않기 ' +
+    '② AI도 틀릴 수 있어요 ③ 실행해 보고, 테스트해 보고, <b>판단은 내가</b></div>',
+    check: ['친구 2명이 나와서 예시 게임 해 보기', '게임 규칙 2개 이상 말해 보기', 'AI와 일할 때 약속 3가지 확인'] },
+  { min: 5, step: '게임의 구성 요소', title: '게임은 5가지 요소로 이루어져요', html: () =>
+    TABLE(['요소', '별빛 탐험대에서는', '엔트리에서는'], [
+      ['👤 캐릭터', '우주 탐험가 코스모', '오브젝트'],
+      ['🎯 목표', '운석을 피하며 별 모으기', '—'],
+      ['🕹️ 조작', '← → 키로 좌우 이동', '"~키를 눌렀을 때" 블록'],
+      ['⭐ 점수', '별 1개 = 10점', '변수 (점수를 기억하는 상자)'],
+      ['🏁 승패', '300점 성공 / 운석 3번 충돌 실패', '"만일 ~라면" 블록']
+    ]) + '<p class="small">AI가 만든 코드 안에도 엔트리 블록과 같은 일을 하는 부분이 들어 있어요. 코드를 읽지 못해도 괜찮아요!</p>',
+    check: ['별빛 탐험대를 5요소로 말해 보기', '웹 활동지에 학번·이름으로 입장하기'] },
+  { min: 12, step: '아이디어 구상 및 기획서 작성', title: '나만의 게임을 기획해요', html: () =>
+    TABS([
+      { t: '① 게임 유형 고르기', h: '<div class="grid4">' + TYPES.map(t =>
+        '<div class="typeCard"><div class="name">' + t[0] + '</div><div class="lv">난이도 ' + t[3] + '</div><p>' + t[1] + '</p><p class="small">바꿔 보기: ' + t[2] + '</p></div>').join('') + '</div>' },
+      { t: '② 아이디어 조합 뽑기', h: '<p>아이디어가 안 떠오르면 주제 × 캐릭터 × 유형을 섞어 보세요.</p>' +
+        '<p class="small">예) 급식실 × 수저 × 아이템 받기 → "떨어지는 반찬 받기"</p>' +
+        '<p><button class="bigBtn comboBtn" type="button">🎲 랜덤 조합 뽑기</button></p><div class="comboOut" aria-live="polite"></div>' +
+        '<p class="small">뽑은 조합을 그대로 쓰지 않고 내 생각대로 바꿔도 좋아요.</p>' },
+      { t: '③ 기획서 쓰는 순서', h: '<ol><li>게임 제목</li><li>주제와 콘셉트</li><li>플레이어 캐릭터</li><li>게임 목표</li><li>조작 방법</li>' +
+        '<li>점수를 얻는 방법</li><li>성공 및 실패 조건</li><li>알고리즘 ⚙️ (입력→처리→출력, 조건, 반복)</li><li>게임 화면 스케치</li><li>반드시 구현할 핵심 기능 3가지 ⭐</li><li>추가하고 싶은 기능</li></ol>' +
+        '<p class="small">웹 활동지 ①의 "별빛 탐험대 작성 예시 보기"를 참고하세요.</p>' },
+      { t: '④ 알고리즘 쓰기', h: '<p>게임이 <b>어떤 순서와 규칙으로 움직이는지</b> 써요. 엔트리에서 블록으로 만들던 것과 같아요.</p>' +
+        TABLE(['항목', '별빛 탐험대에서는', '엔트리에서는'], [
+          ['입력 → 처리 → 출력', '← → 키를 누름 → 코스모의 x좌표를 바꿈 → 코스모가 좌우로 이동', '"~키를 눌렀을 때" → "x 좌표를 ~만큼 바꾸기"'],
+          ['조건 구조<br>(만약…이라면)', '만약 별에 닿으면 점수 +10<br>만약 운석에 닿으면 생명 −1<br>만약 생명이 0이면 게임 오버', '"만일 ~에 닿았는가? 라면"'],
+          ['반복 구조<br>(…하는 동안)', '게임 오버가 될 때까지 운석과 별을 위에서 계속 떨어뜨림', '"계속 반복하기", "~이 될 때까지 반복하기"']
+        ]) + '<div class="box tip">최소한 <b>입력·처리·출력</b>과 <b>조건 1개</b>는 꼭 써요. 알고리즘을 자세히 쓸수록 AI가 규칙을 정확하게 만들어요.</div>' }
+    ]),
+    check: ['게임 유형 1개 고르기', '주제·캐릭터 중 1가지 이상 내 아이디어로 바꾸기', '알고리즘 쓰기 (입력·처리·출력, 조건 1개 이상)', '핵심 기능 3가지 쓰기', '게임 화면 스케치 그리기'] },
+  { min: 18, step: '프롬프트 작성 및 프로토타입 제작', title: '기획서를 프롬프트로 옮겨요', html: () =>
+    '<div class="box tip">기획서 순서 = 프롬프트 빈칸 순서. <b>옮겨 적기만 하면 완성!</b> 처음에는 핵심 기능 3가지와 필수 기능만 요청해요. 추가 기능은 2차시에!</div>' +
+    TABS([
+      { t: '템플릿 ① 빈칸', h: P(TPL.t1, '웹 활동지 ②의 "✨ 내 기획서로 ① 자동 완성"을 누르면 빈칸이 채워져요') },
+      { t: '별빛 탐험대 예시', h: P(EX.t1) }
+    ]) +
+    '<ol class="small"><li>웹 활동지 ②에서 자동 완성 → 빈칸 확인</li><li>AI에 입력</li><li>코드가 <b>끝까지</b> 나왔는지 확인(맨 아래 &lt;/html&gt;)</li><li>미리보기 또는 저장해서 실행</li></ol>',
+    check: ['템플릿 ① 빈칸 모두 채우기', 'AI에 프롬프트 입력하기', '코드가 끝까지 나왔는지 확인하기'] },
+  { min: 5, step: '실행 확인 및 결과 저장', title: 'v1 저장하고, 내 기획과 비교해요', html: () =>
+    '<div class="grid2"><div class="mini"><b>💾 저장</b><ol><li>메모장에 붙여넣기</li><li>모든 파일 · UTF-8</li><li><b>학번_제목_v1.html</b></li><li>더블클릭해서 실행 확인</li></ol></div>' +
+    '<div class="mini"><b>🔍 내 기획과 다른 점 찾기</b><p>별빛 탐험대 v1에서는 프롬프트에 썼는데도<br><b>터치 버튼</b>과 <b>300점 성공 화면</b>이 빠졌어요.</p><p class="small">내 게임에서도 1개 이상 찾아 웹 활동지 ②의 "AI 결과 확인" 칸에 적고 기록 저장해요.</p></div></div>' +
+    '<div class="box warn">실행이 안 되더라도 <b>파일은 꼭 저장</b>! 다음 시간에 함께 고쳐요.</div>',
+    check: ['v1 파일 저장하기', '"내 기획과 다른 점" 1개 이상 기록하기', '웹 활동지 ① 기획서, ② 프롬프트 기록 저장하기'] }
+]},
+
+{ id: 's2', menu: '2차시', title: '2차시 · 나는 게임 개발자이자 테스터', cards: [
+  { title: '오늘의 목표', html: () =>
+    '<ul class="lead"><li>나는 AI에게 한 번에 한두 가지씩 수정을 요청할 수 있다.</li>' +
+    '<li>나는 점검 항목으로 내 게임을 테스트하고 기록할 수 있다.</li>' +
+    '<li>나는 상황·기대·실제·유지를 넣어 오류 수정을 요청할 수 있다.</li></ul>' +
+    '<div class="box tip"><b>오늘 남길 것</b> (웹 활동지): ② 프롬프트 ②~⑤ 기록, ③ 점검표·테스트 기록, <b>v2 파일</b></div>' },
+  { min: 5, step: '이전 차시 작품 실행', title: '지난 시간 게임을 실행해요', html: () =>
+    '<p>v1 파일을 더블클릭해서 실행하고, 웹 활동지 ②에 기록한 "AI 결과 확인"을 다시 읽어요.</p>' + TROUBLE,
+    check: ['v1 파일 실행하기', '"내 기획과 다른 점" 다시 읽기'] },
+  { min: 15, step: '게임 기능 및 디자인 개선', title: '한 번에 1~2개씩 고쳐요', html: () =>
+    '<div class="box warn">여러 개를 한꺼번에 요청하면 <b>잘 되던 기능이 망가질 수 있어요.</b> 그래서 요청마다 이 문장을 꼭 넣어요.</div>' +
+    P(KEEP + ' 【바꿀 내용】만 수정해 줘. 수정한 전체 코드를 생략 없이 보여 줘.', '기존 기능 유지 문장') +
+    TABS([
+      { t: '② 기능 추가', h: P(TPL.t2, '템플릿') + P(EX.t2, '별빛 탐험대 예시') },
+      { t: '③ 디자인 변경', h: P(TPL.t3, '템플릿') + P(EX.t3, '별빛 탐험대 예시') },
+      { t: '④ 난이도 조절', h: P(TPL.t4, '템플릿') + P(EX.t4, '별빛 탐험대 예시') }
+    ]),
+    check: ['템플릿 ②③④ 중 2개 이상 사용하기', '요청할 때마다 실행해서 확인하기', '사용한 프롬프트를 웹 활동지 ②에 기록 저장하기'] },
+  { min: 8, step: '자기 작품 테스트', title: '테스터가 되어 오류를 찾아요', html: () =>
+    TABS([
+      { t: '🐞 별빛 탐험대 v2 오류 찾기', h: GAME('v2', false) +
+        '<p class="small">게임 화면을 클릭한 뒤 해 보세요. 숨은 오류가 <b>4개</b> 있어요.</p>' +
+        '<details><summary>오류 1 힌트: 게임 오버 후 다시 시작해 보세요</summary>단계와 운석 속도가 처음으로 돌아가지 않아요.</details>' +
+        '<details><summary>오류 2 힌트: 한쪽 방향키를 계속 눌러 보세요</summary>코스모가 화면 밖으로 사라져요.</details>' +
+        '<details><summary>오류 3 힌트: 운석이 옆을 스쳐 지나가게 해 보세요</summary>닿지 않았는데도 생명이 줄어요.</details>' +
+        '<details><summary>오류 4 힌트: 게임 오버 화면을 잘 보고 들어 보세요</summary>뒤에서 운석이 계속 떨어지고 소리가 나요.</details>' },
+      { t: '🔍 내 게임 점검 방법', h: '<p>아래 9개 항목을 직접 해 보고 웹 활동지 ③ 점검표에 ○△×로 저장해요. 이상한 점은 테스트 기록으로 남겨요.</p>' +
+        '<div class="box">기록 예시) 다시 시작 | 단계 1, 처음 속도 | 단계 4 그대로 | 재시작 시 난이도가 초기화 안 됨 | (수정 요청) | ○</div>' }
+    ]),
+    checkTitle: '9가지 점검 항목', check: CHECK9 },
+  { min: 10, step: '친구와 교차 테스트', title: '짝의 게임을 테스트해요', html: () =>
+    '<ol class="lead"><li>짝과 자리를 바꿔요.</li><li><b>처음 1분은 개발자가 설명하지 않아요.</b> (설명 없이도 이해되는지 확인)</li>' +
+    '<li>1분 뒤 테스터가 궁금한 점을 질문해요.</li><li>발견한 점을 짝의 웹 활동지 ③에 "기록한 사람: 짝"으로 적어 줘요.</li><li><b>5분 뒤</b> 역할을 바꿔요.</li></ol>' +
+    '<div class="box think">🤔 테스터는 "버그를 찾아 주는 친구"예요. 오류를 찾을수록 좋은 게임이 돼요!</div>',
+    check: ['짝 게임 테스트(5분)', '역할 바꿔 내 게임 테스트받기(5분)', '짝이 적어 준 내용 확인하기'] },
+  { min: 7, step: '오류 수정 및 결과 저장', title: 'AI에게 오류를 정확히 알려요', html: () =>
+    '<div class="grid2"><div class="mini"><span class="bad">❌ 나쁜 질문</span><p>게임 고쳐줘</p></div>' +
+    '<div class="mini"><span class="good">⭕ 좋은 질문 = 상황 + 기대 + 실제 + 유지</span><p>아래 예시처럼!</p></div></div>' +
+    TABS([
+      { t: '⑤ 오류 수정 템플릿', h: P(TPL.t5, '템플릿') + P(EX.t5, '별빛 탐험대 예시') },
+      { t: '이럴 땐 다시 요청', h:
+        P('네가 고쳤다고 했는데 실행해 보니 아직도 【 】해. 내가 확인한 방법은 【 】야. 다시 확인하고 고쳐 줘.', '고쳤다는데 안 고쳐졌을 때') +
+        P('방금 수정 후에 원래 잘 되던 【 】 기능이 안 돼. 방금 요청한 【 】는 유지하면서 【 】 기능을 원래대로 되돌려 줘.', '고쳤더니 다른 기능이 망가졌을 때') +
+        P('코드가 중간에 끊겼어. 생략하지 말고 처음부터 끝까지 전체 코드를 다시 보여 줘.', '코드가 일부만 나왔을 때') }
+    ]),
+    check: ['오류 1개 이상 ⑤로 수정 요청하기', '수정 후 다시 테스트해서 ○△× 기록하기', 'v2 파일로 따로 저장하기'] }
+]},
+
+{ id: 's3', menu: '3차시', title: '3차시 · 우리 반 게임 페스티벌', cards: [
+  { title: '오늘의 목표', html: () =>
+    '<ul class="lead"><li>나는 친구 게임을 3개 이상 체험하고 구체적인 피드백을 쓸 수 있다.</li>' +
+    '<li>나는 받은 피드백 중 반영할 것을 고르고 그 이유를 말할 수 있다.</li>' +
+    '<li>나는 AI와 함께한 제작 과정을 돌아볼 수 있다.</li></ul>' +
+    '<div class="box tip"><b>오늘 남길 것</b> (웹 활동지): ④ 피드백 3개 이상, ② 프롬프트 ⑥ 기록, <b>v3 파일</b>, ⑤ 성찰</div>' },
+  { min: 5, step: '갤러리워크 준비 및 규칙 안내', title: '게임 페스티벌 규칙', html: () =>
+    '<div class="grid2"><div class="mini"><b>🔄 역할</b><ul><li>모둠 안에서 A·B로 나눠요.</li><li><b>라운드 1</b>: A 개발자 · B 플레이어</li><li><b>라운드 2</b>: B 개발자 · A 플레이어</li>' +
+    '<li>플레이어는 <b>시계 방향</b>으로 옆 모둠부터 이동</li></ul></div>' +
+    '<div class="mini"><b>⏱️ 한 작품당 3분</b><ul><li>체험 2분 → 피드백 1분</li><li>신호가 울리면 다음 자리로</li><li>개발자는 막히는 지점을 관찰 메모</li></ul></div></div>' +
+    TABLE(['막연한 피드백', '구체적인 피드백'], [
+      ['<span class="bad">재밌어요</span>', '<span class="good">운석이 점점 빨라져서 끝까지 긴장감이 있었다.</span>'],
+      ['<span class="bad">별로예요</span>', '<span class="good">조작 방법이 안 보여서 10초 동안 헤맸다. 시작 화면에 조작키를 크게 쓰면 좋겠다.</span>'],
+      ['<span class="bad">어려워요</span>', '<span class="good">시작하자마자 운석이 떨어져서 준비할 시간이 없었다. 처음 3초는 운석이 안 나오면 좋겠다.</span>']
+    ]) + '<p class="small">평가: 독창성 · 조작 편리성 · 규칙 이해도 · 재미와 난이도 · 기능 완성도 (★1~3) + 잘한 점 + 개선하면 좋을 점</p>',
+    check: ['내 게임 시작 화면 띄워 두기', '내 역할(A/B) 확인하기', '웹 활동지 ④ "이 컴퓨터 게임에 쓰기" 화면 열어 두기'] },
+  { min: 20, step: '친구 게임 체험 및 피드백', title: '친구 게임을 체험해요', html: () =>
+    '<p>라운드마다 아래 신호 타이머를 시작하세요. <b>작품 3개 × (체험 2분 + 피드백 1분)</b></p>' +
+    '<div class="round" id="round"><div class="rLabel" id="rLabel">준비</div><div class="rTime" id="rTime">2:00</div>' +
+    '<button class="bigBtn" id="rStart" type="button">▶ 라운드 시작</button><button id="rReset" type="button">↺ 처음부터</button>' +
+    '<div class="rSteps" id="rSteps"></div></div>' +
+    '<div class="grid2" style="margin-top:0.8rem"><div class="mini"><b>🎮 플레이어</b><ul><li>2분 동안 플레이</li><li>1분 동안 친구 컴퓨터의 웹 활동지 ④에 <b>내 학번·이름</b>으로 별점과 피드백 쓰기</li><li>보내면 친구에게 바로 전달돼요</li></ul></div>' +
+    '<div class="mini"><b>🧑‍💻 개발자</b><ul><li>처음엔 설명하지 않고 지켜보기</li><li>플레이어가 막히는 지점을 관찰 메모</li><li>칭찬과 질문 받기</li></ul></div></div>',
+    check: ['라운드 1 진행', '라운드 2 (역할 교대) 진행', '친구 작품 3개 이상 피드백 쓰기'] },
+  { min: 10, step: '피드백 확인 및 최종 개선', title: '피드백을 골라서 반영해요', html: () =>
+    '<div class="box think">모든 피드백을 반영할 필요는 없어요. <b>반영하지 않기로 한 피드백</b>은 그 이유를 웹 활동지 ⑤ 성찰에 적어요. 그것도 개발자의 판단이에요.</div>' +
+    '<p>웹 활동지 ④ → <b>📬 내가 받은 피드백</b>에서 피드백을 고르고 <b>"⑥ 이 피드백으로 프롬프트 만들기"</b>를 누르면 템플릿에 들어가요.</p>' +
+    TABS([
+      { t: '⑥ 피드백 반영 템플릿', h: P(TPL.t6, '템플릿') + P(EX.t6, '별빛 탐험대 예시') },
+      { t: '별빛 탐험대 v3 확인', h: GAME('v3', false) + '<p class="small">시작하면 3·2·1 카운트다운이 나와요. (피드백 반영 결과)</p>' }
+    ]),
+    check: ['받은 피드백 읽고 1개 고르기', '⑥으로 반영하고 다시 테스트하기', 'v3 파일로 따로 저장하기', '반영하지 않은 피드백과 이유 적기'] },
+  { min: 5, step: '최종 작품 제출', title: '작품을 제출해요', html: () =>
+    TABLE(['제출할 것', '확인'], [
+      ['💾 학번_제목_<b>v1</b>.html', '1차시 처음 만든 것'],
+      ['💾 학번_제목_<b>v2</b>.html', '2차시 개선·오류 수정한 것'],
+      ['💾 학번_제목_<b>v3</b>.html', '3차시 피드백 반영한 것'],
+      ['📝 웹 활동지 ①~⑤', '탭마다 ✓ 표시나 기록 개수가 보이는지 확인']
+    ]) + '<p class="small">파일은 웹 활동지 <b>📤 작품 제출</b> 탭에서 올려요. 제출한 게임은 <b>🖼 우리 반 게임 갤러리</b>에 자동으로 전시돼요.</p>',
+    check: ['📤 작품 제출에 v1·v2·v3 올리기', '웹 활동지 탭 ✓ 표시 확인하기'] },
+  { min: 5, step: '수업 성찰 및 마무리', title: '돌아보고, 축하해요', html: () =>
+    '<div class="grid2"><div class="mini"><b>✍️ 성찰 (2분)</b><ol><li>AI가 틀렸거나 내 의도와 달랐던 순간과, 그때 내가 한 판단</li><li>루브릭 5개 영역 자기 평가 체크</li></ol><p class="small">나머지 문항은 과제로 완성해요.</p></div>' +
+    '<div class="mini"><b>🏆 게임 페스티벌 시상 (3분)</b><ul>' +
+    '<li>🐞 최고의 디버거상</li><li>✍️ 피드백 장인상</li><li>🦋 대변신상 (v1→v3)</li><li>🧠 프롬프트 마스터상</li>' +
+    '<li>😱 손에 땀을 쥐게 한 게임상</li><li>💡 기발한 아이디어상</li><li>🧭 친절한 안내상</li></ul></div></div>',
+    check: ['⑤ 성찰 ★ 2가지 쓰고 저장하기', '시상 함께 축하하기'] }
+]},
+
+{ id: 'guide', menu: '프롬프트 가이드', cards: [
+  { title: '좋은 프롬프트 5가지 체크', html: () =>
+    TABLE(['체크', '이렇게 써요'], [
+      ['👤 누가', '캐릭터가 누구인지, 어디에 있는지'],
+      ['🎯 무엇을', '무엇을 하면 점수를 얻는지, 무엇을 피하는지'],
+      ['🕹️ 어떻게 조작', '어떤 키·버튼으로 어떻게 움직이는지'],
+      ['🏁 언제 이기고 지는지', '몇 점이면 성공, 몇 번이면 실패인지 <b>숫자로</b>'],
+      ['🔒 무엇을 유지할지', '고칠 때 바꾸면 안 되는 기능']
+    ]) + P(KEEP + ' 【바꿀 내용】만 수정해 줘. 수정한 전체 코드를 생략 없이 보여 줘.', '②~⑥ 모든 수정 요청에 넣는 기존 기능 유지 문장') },
+  { title: '① 최초 게임 제작 프롬프트', html: () => TABS([
+      { t: '템플릿', h: P(TPL.t1) }, { t: '별빛 탐험대 예시', h: P(EX.t1) },
+      { t: '부족 vs 좋은', h: TABLE(['부족한 프롬프트', '생기는 문제', '좋아진 점'], [
+        ['<span class="bad">우주 게임 만들어줘</span>', '규칙·조작·승패를 AI가 마음대로 정함, 파일이 여러 개로 나뉠 수 있음', '5요소와 숫자 규칙, HTML 파일 1개, 생략 금지까지 정해 줌']]) }]) },
+  { title: '② 게임 기능 추가 프롬프트', html: () => TABS([
+      { t: '템플릿', h: P(TPL.t2) }, { t: '별빛 탐험대 예시', h: P(EX.t2) },
+      { t: '부족 vs 좋은', h: TABLE(['부족한 프롬프트', '생기는 문제', '좋아진 점'], [
+        ['<span class="bad">아이템 넣어줘</span>', '어떤 아이템인지, 먹으면 어떻게 되는지 AI 마음대로. 기존 기능이 바뀔 수 있음', '언제·무엇이·어떻게 보이는지 정하고, 유지할 기능을 밝힘']]) }]) },
+  { title: '③ 게임 디자인 변경 프롬프트', html: () => TABS([
+      { t: '템플릿', h: P(TPL.t3) }, { t: '별빛 탐험대 예시', h: P(EX.t3) },
+      { t: '부족 vs 좋은', h: TABLE(['부족한 프롬프트', '생기는 문제', '좋아진 점'], [
+        ['<span class="bad">예쁘게 해줘</span>', '"예쁘다"의 기준이 없어 결과가 매번 다름. 디자인만 바꾸려다 기능이 바뀔 수 있음', '바꿀 부분과 색·모양·움직임을 구체적으로, "디자인만" 바꾸라고 함']]) +
+        '<div class="box warn">별빛 탐험대 v2는 유지 문장 없이 디자인을 요청했다가 <b>오류 4개</b>가 생겼어요.</div>' }]) },
+  { title: '④ 게임 난이도 조절 프롬프트', html: () => TABS([
+      { t: '템플릿', h: P(TPL.t4) }, { t: '별빛 탐험대 예시', h: P(EX.t4) },
+      { t: '부족 vs 좋은', h: TABLE(['부족한 프롬프트', '생기는 문제', '좋아진 점'], [
+        ['<span class="bad">좀 더 어렵게 해줘</span>', '얼마나 어려워질지 알 수 없어 너무 어렵거나 그대로임', '"15초마다 1.2배"처럼 <b>숫자</b>로 말함']]) }]) },
+  { title: '⑤ 오류 수정 프롬프트', html: () => TABS([
+      { t: '템플릿', h: P(TPL.t5) }, { t: '별빛 탐험대 예시', h: P(EX.t5) },
+      { t: '부족 vs 좋은', h: TABLE(['부족한 프롬프트', '생기는 문제', '좋아진 점'], [
+        ['<span class="bad">게임 고쳐줘</span>', '무엇이 문제인지 몰라 엉뚱한 곳을 고치거나 다 새로 만듦', '상황·기대·실제·유지 4요소로 문제를 정확히 알려 줌']]) }]) },
+  { title: '⑥ 친구 피드백 반영 프롬프트', html: () => TABS([
+      { t: '템플릿', h: P(TPL.t6) }, { t: '별빛 탐험대 예시', h: P(EX.t6) },
+      { t: '부족 vs 좋은', h: TABLE(['부족한 프롬프트', '생기는 문제', '좋아진 점'], [
+        ['<span class="bad">친구가 어렵대. 고쳐줘</span>', '어디가 왜 어려운지 몰라 AI가 마음대로 바꿈', '친구의 말 + <b>내가 정한</b> 반영 방법 + 유지할 기능']]) }]) },
+  { title: '오류 질문: 나쁜 질문 → 좋은 질문', html: () =>
+    TABLE(['나쁜 질문', '좋은 질문 (상황 + 기대 + 실제 + 유지)'], [
+      ['<span class="bad">게임 고쳐줘</span>', '게임 오버 후 [다시 시작]을 누르면 점수 0점, 생명 3개로 돌아와야 하는데 점수가 이전 그대로 남아 있어. 다른 기능은 그대로 두고 이 문제만 고쳐 줘.'],
+      ['<span class="bad">안 움직여</span>', '→ 키를 누르면 코스모가 오른쪽으로 움직여야 하는데, 게임 화면을 클릭한 뒤에도 움직이지 않아. 점수와 생명 기능은 그대로 두고 이것만 고쳐 줘.'],
+      ['<span class="bad">점수가 이상해</span>', '별을 3개 먹으면 30점이어야 하는데 60점이 돼. 별 하나에 20점씩 오르는 것 같아. 다른 기능은 그대로 두고 별 1개에 10점이 되게 고쳐 줘.'],
+      ['<span class="bad">게임이 안 끝나</span>', '생명이 0이 되면 게임 오버 화면이 나와야 하는데 하트가 다 없어져도 게임이 계속돼. 다른 기능은 그대로 두고 이 문제만 고쳐 줘.'],
+      ['<span class="bad">화면이 하얘</span>', '저장한 파일을 열면 시작 화면이 보여야 하는데 하얀 화면만 나와. 메모장에 붙여 .html로 저장했어. 생략 없이 처음부터 끝까지 전체 코드를 다시 보여 줘.']
+    ]) },
+  { title: '이럴 땐 이렇게 다시 요청해요', html: () =>
+    P('네가 고쳤다고 했는데 실행해 보니 아직도 【 】해. 내가 확인한 방법은 【 】야. 다시 확인하고 고쳐 줘.', 'AI가 고쳤다는데 그대로일 때') +
+    P('방금 수정 후에 원래 잘 되던 【 】 기능이 안 돼. 방금 요청한 【 】는 유지하면서 【 】 기능을 원래대로 되돌려 줘.', '고쳤더니 다른 기능이 망가졌을 때') +
+    P('코드가 중간에 끊겼어. 생략하지 말고 처음부터 끝까지 전체 코드를 다시 보여 줘.', '코드가 일부만 나왔을 때') +
+    P('HTML, CSS, JavaScript를 하나의 HTML 파일에 합쳐서 전체 코드를 생략 없이 보여 줘.', '파일을 여러 개로 나눠 줬을 때') }
+]},
+
+{ id: 'safety', menu: '안전 수칙', cards: [
+  { title: 'AI와 함께 일하는 개발자의 약속', html: () =>
+    '<div class="grid2">' +
+    '<div class="mini"><b>🔒 개인정보는 입력하지 않아요</b><p>이름, 학교, 전화번호, 주소, 사진, 친구 정보는 AI에 쓰지 않아요. 파일 이름도 학번으로!</p></div>' +
+    '<div class="mini"><b>🤔 AI도 틀릴 수 있어요</b><p>AI가 "다 됐어요"라고 해도 <b>직접 실행하고 테스트</b>해서 확인해요.</p></div>' +
+    '<div class="mini"><b>📝 과정을 기록해요</b><p>중요한 프롬프트와 AI의 답, 내가 한 판단을 웹 활동지에 남겨요.</p></div>' +
+    '<div class="mini"><b>🤝 친구 작품을 존중해요</b><p>허락 없이 친구 코드를 그대로 복사하지 않고, 피드백은 친절하고 구체적으로.</p></div></div>' },
+  { title: 'AI가 틀리는 순간을 찾아라', html: () =>
+    TABLE(['이런 일이 실제로 생겨요', '별빛 탐험대에서는', '개발자인 나는'], [
+      ['요청한 기능을 빠뜨림', 'v1: 터치 버튼, 성공 화면이 없음', '프롬프트와 결과를 비교해서 찾아냄'],
+      ['고치다가 다른 기능을 망가뜨림', 'v2: 화면 밖 이동 제한이 사라짐', '유지 문장을 넣어 다시 요청'],
+      ['고쳤다고 했는데 그대로', '다시 시작해도 속도가 그대로', '직접 테스트해서 확인 후 다시 요청'],
+      ['코드를 중간에 끊어서 줌', '하얀 화면만 나옴', '"전체 코드를 생략 없이" 요청']
+    ]) + '<div class="box think lead">실행해 보고, 테스트해 보고, <b>판단은 내가!</b></div>' }
+]}
+];
+
+// =====================================================================
+// 화면 그리기
+// =====================================================================
+const menuEl = document.getElementById('menu');
+const cardEl = document.getElementById('card');
+const sessionBar = document.getElementById('sessionBar');
+const saved = store.get('lesson_pos', null);
+const pos = { sec: 0, idx: {} };
+SECTIONS.forEach(s => pos.idx[s.id] = 0);
+if (saved && SECTIONS[saved.sec]) { pos.sec = saved.sec; Object.assign(pos.idx, saved.idx || {}); }
+
+SECTIONS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = s.menu;
+  b.addEventListener('click', () => go(i, pos.idx[s.id]));
+  menuEl.appendChild(b);
+});
+
+function curSec() { return SECTIONS[pos.sec]; }
+function curCard() { const s = curSec(); return s.cards[pos.idx[s.id]]; }
+function isSession(s) { return /^s\d$/.test(s.id); }
+
+function go(secIndex, cardIndex) {
+  const wasRunning = timer.running;
+  const prevSec = pos.sec;
+  pos.sec = secIndex;
+  const s = curSec();
+  pos.idx[s.id] = Math.max(0, Math.min(s.cards.length - 1, cardIndex));
+  store.set('lesson_pos', pos);
+  render();
+  setTimerFor(curCard(), wasRunning && prevSec === secIndex);
+  window.scrollTo(0, 0);
+}
+
+function render() {
+  const s = curSec();
+  const i = pos.idx[s.id];
+  const c = s.cards[i];
+  [...menuEl.children].forEach((b, k) => b.setAttribute('aria-current', k === pos.sec ? 'true' : 'false'));
+  tabSeq = 0;
+  let meta = '<div class="cardMeta">';
+  if (s.title) meta += '<span class="badge">' + esc(s.title) + '</span>';
+  if (c.step) {
+    const steps = s.cards.filter(x => x.min);
+    meta += '<span>활동 ' + (steps.indexOf(c) + 1) + ' / ' + steps.length + ' · ' + esc(c.step) + '</span><span class="badge min">⏱ ' + c.min + '분</span>';
+  } else meta += '<span>' + (i + 1) + ' / ' + s.cards.length + '</span>';
+  meta += '</div>';
+  let html = meta + '<h2>' + esc(c.title) + '</h2>' + c.html();
+  if (c.check) {
+    html += '<div class="checkHead"><h3>☑️ ' + (c.checkTitle || '활동 체크리스트') + ' <span class="checkCount" id="checkCount"></span></h3>' +
+      '<button class="resetBtn" id="checkReset" type="button">체크 초기화</button></div><ul class="check">' +
+      c.check.map((t, k) => '<li><label><input type="checkbox" data-k="' + k + '"><span>' + t + '</span></label></li>').join('') + '</ul>';
+  }
+  html += '<div class="cardNav"><button class="navBtn" id="prevBtn" type="button">← 이전</button><div class="dots">' +
+    s.cards.map((_, k) => '<button class="dot' + (k === i ? ' on' : '') + '" type="button" data-k="' + k + '" aria-label="' + (k + 1) + '번 카드"></button>').join('') +
+    '</div><button class="navBtn next" id="nextBtn" type="button">다음 →</button></div>';
+  cardEl.innerHTML = html;
+  cardEl.classList.remove('endFlash');
+
+  document.getElementById('prevBtn').disabled = i === 0 && pos.sec === 0;
+  document.getElementById('nextBtn').disabled = i === s.cards.length - 1 && pos.sec === SECTIONS.length - 1;
+  document.getElementById('prevBtn').onclick = prev;
+  document.getElementById('nextBtn').onclick = next;
+  cardEl.querySelectorAll('.dot').forEach(d => d.onclick = () => go(pos.sec, +d.dataset.k));
+  if (c.check) initChecklist(s.id + '_' + i, c.check.length);
+  cardEl.querySelectorAll('.player').forEach(initPlayer);
+  if (document.getElementById('round')) initRound();
+  sessionBar.style.display = isSession(s) ? '' : 'none';
+  renderProgress();
+}
+
+function next() {
+  const s = curSec();
+  if (pos.idx[s.id] < s.cards.length - 1) go(pos.sec, pos.idx[s.id] + 1);
+  else if (pos.sec < SECTIONS.length - 1) go(pos.sec + 1, 0);
+}
+function prev() {
+  const s = curSec();
+  if (pos.idx[s.id] > 0) go(pos.sec, pos.idx[s.id] - 1);
+  else if (pos.sec > 0) { const p = SECTIONS[pos.sec - 1]; go(pos.sec - 1, p.cards.length - 1); }
+}
+
+// ----- 체크리스트 -----
+function initChecklist(key, n) {
+  const k = 'lesson_ck_' + key;
+  let st = store.get(k, []);
+  const boxes = cardEl.querySelectorAll('.check input');
+  const count = () => { const on = [...boxes].filter(b => b.checked).length;
+    document.getElementById('checkCount').textContent = '(' + on + '/' + n + ')'; };
+  boxes.forEach(b => {
+    b.checked = !!st[+b.dataset.k];
+    b.onchange = () => { st[+b.dataset.k] = b.checked; store.set(k, st); count(); };
+  });
+  document.getElementById('checkReset').onclick = () => { st = []; store.del(k); boxes.forEach(b => b.checked = false); count(); };
+  count();
+}
+
+// ----- 탭 / 복사 / 조합 뽑기 (이벤트 위임) -----
+cardEl.addEventListener('click', async (e) => {
+  const tab = e.target.closest('.tabBtn');
+  if (tab) {
+    const box = tab.closest('.tabs');
+    box.querySelectorAll(':scope > .tabBar .tabBtn').forEach(b => b.classList.toggle('on', b === tab));
+    box.querySelectorAll(':scope > .tabPanel').forEach(p => p.classList.toggle('on', p.dataset.i === tab.dataset.i));
+    return;
+  }
+  const cp = e.target.closest('.copyBtn');
+  if (cp) {
+    const text = cp.parentElement.querySelector('pre').textContent;
+    const ok = await copyText(text);
+    cp.textContent = ok ? '✅ 복사됨!' : '직접 선택해 복사';
+    cp.classList.toggle('done', ok);
+    setTimeout(() => { cp.textContent = '📋 복사'; cp.classList.remove('done'); }, 1600);
+    return;
+  }
+  if (e.target.closest('.comboBtn')) {
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    cardEl.querySelector('.comboOut').textContent = pick(COMBO.topic) + ' × ' + pick(COMBO.char) + ' × ' + pick(COMBO.type);
+  }
+});
+
+async function copyText(t) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; }
+    throw new Error('no clipboard');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+
+// ----- 예시 게임 실행기 -----
+function initPlayer(el) {
+  const withPrompts = el.dataset.prompts === '1';
+  el.innerHTML = '<div class="playerBar">' + ['v1', 'v2', 'v3'].map(v =>
+    '<button class="vBtn" type="button" data-v="' + v + '">' + VERS[v].name + '</button>').join('') +
+    '<button class="toolBtn reloadBtn" type="button">🔄 처음부터</button><button class="toolBtn fsBtn" type="button">⛶ 전체 화면</button></div>' +
+    '<div class="frameWrap"><iframe title="별빛 탐험대 예시 게임" allow="fullscreen"></iframe></div>' +
+    '<p class="small">게임 화면을 한 번 클릭한 뒤 키보드로 조작하세요.</p><div class="vInfo"></div>';
+  const iframe = el.querySelector('iframe');
+  const info = el.querySelector('.vInfo');
+  const load = (v) => {
+    el.dataset.v = v;
+    el.querySelectorAll('.vBtn').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    iframe.srcdoc = GAMES[v];
+    const d = VERS[v];
+    info.innerHTML = '<div class="box"><b>' + d.name + ' · ' + d.when + '</b><br>' + d.desc + '<br>' + d.note + '</div>' +
+      (withPrompts ? '<h3>이 버전에서 사용한 프롬프트</h3>' + d.prompts.map(p => P(p[1], p[0])).join('') : '');
+  };
+  el.querySelectorAll('.vBtn').forEach(b => b.onclick = () => load(b.dataset.v));
+  el.querySelector('.reloadBtn').onclick = () => load(el.dataset.v);
+  el.querySelector('.fsBtn').onclick = () => {
+    const w = el.querySelector('.frameWrap');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (w.requestFullscreen) w.requestFullscreen().catch(() => {});
+  };
+  load(el.dataset.v);
+}
+
+// =====================================================================
+// 수업 타이머 + 진행 막대
+// =====================================================================
+const timer = { total: 0, remain: 0, running: false, last: 0, ended: false, sound: store.get('lesson_sound', false) };
+const tEl = document.getElementById('timer');
+const tText = document.getElementById('timeText');
+const tStart = document.getElementById('tStart');
+const tPause = document.getElementById('tPause');
+const tReset = document.getElementById('tReset');
+const tSound = document.getElementById('tSound');
+
+function fmt(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+function setTimerFor(card, autoStart) {
+  timer.total = card && card.min ? card.min * 60 : 0;
+  timer.remain = timer.total;
+  timer.ended = false;
+  timer.running = !!(autoStart && timer.total);
+  timer.last = performance.now();
+  updateTimerUI();
+}
+function updateTimerUI() {
+  const has = timer.total > 0;
+  tText.textContent = has ? fmt(timer.remain) : '--:--';
+  tStart.disabled = !has || timer.running || timer.remain <= 0;
+  tPause.disabled = !has || !timer.running;
+  tReset.disabled = !has;
+  tEl.classList.toggle('warn', has && timer.remain > 0 && timer.remain <= 60);
+  tEl.classList.toggle('end', timer.ended);
+  tSound.textContent = timer.sound ? '🔔' : '🔕';
+  tSound.setAttribute('aria-pressed', String(timer.sound));
+  renderProgress();
+}
+tStart.onclick = () => { if (timer.remain > 0) { timer.running = true; timer.last = performance.now(); updateTimerUI(); } };
+tPause.onclick = () => { timer.running = false; updateTimerUI(); };
+tReset.onclick = () => { setTimerFor(curCard(), false); cardEl.classList.remove('endFlash'); };
+tSound.onclick = () => { timer.sound = !timer.sound; store.set('lesson_sound', timer.sound); if (timer.sound) chime(1); updateTimerUI(); };
+
+let audioCtx = null;
+function chime(times) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    for (let i = 0; i < times; i++) {
+      const t = audioCtx.currentTime + i * 0.35;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = i % 2 ? 660 : 880;
+      g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.3);
+    }
+  } catch (e) {}
+}
+
+setInterval(() => {
+  const now = performance.now();
+  if (timer.running) {
+    const before = timer.remain;
+    timer.remain -= (now - timer.last) / 1000;
+    if (timer.remain <= 0) {
+      timer.remain = 0; timer.running = false; timer.ended = true;
+      cardEl.classList.add('endFlash');
+      if (timer.sound) chime(3);
+    } else if (before > 60 && timer.remain <= 60 && timer.sound) chime(1);
+    updateTimerUI();
+  }
+  timer.last = now;
+}, 250);
+
+function renderProgress() {
+  const s = curSec();
+  const prog = document.getElementById('progress');
+  const infoEl = document.getElementById('progressInfo');
+  if (!isSession(s)) { prog.innerHTML = ''; infoEl.textContent = ''; return; }
+  const c = curCard();
+  const steps = s.cards.filter(x => x.min);
+  const total = steps.reduce((a, x) => a + x.min, 0);
+  const curIdx = steps.indexOf(c);
+  let elapsed = 0;
+  steps.forEach((x, k) => { if (k < curIdx) elapsed += x.min; });
+  if (curIdx >= 0) elapsed += (timer.total - timer.remain) / 60;
+  if (prog.children.length !== steps.length || prog.dataset.sec !== s.id) {
+    prog.dataset.sec = s.id;
+    prog.innerHTML = steps.map(x => '<button class="seg" type="button" style="flex:' + x.min + '" title="' + esc(x.step) + ' ' + x.min + '분"><div class="fill"></div><span>' + esc(x.step) + '</span></button>').join('');
+    [...prog.children].forEach((b, k) => b.onclick = () => go(pos.sec, s.cards.indexOf(steps[k])));
+  }
+  [...prog.children].forEach((seg, k) => {
+    seg.classList.toggle('done', k < curIdx);
+    seg.classList.toggle('cur', k === curIdx);
+    seg.querySelector('.fill').style.width = k < curIdx ? '100%' : k === curIdx && timer.total ? ((1 - timer.remain / timer.total) * 100) + '%' : '0';
+  });
+  infoEl.textContent = (curIdx < 0 ? '수업 시작 전' : '진행 ' + Math.floor(elapsed) + '분 / ' + total + '분 · 활동 ' + (curIdx + 1) + ' / ' + steps.length);
+}
+
+// =====================================================================
+// 3차시 갤러리워크 신호 타이머: 작품 3개 × (체험 2분 + 피드백 1분)
+// =====================================================================
+const ROUND = [];
+for (let n = 1; n <= 3; n++) { ROUND.push(['작품 ' + n + ' · 체험', 120]); ROUND.push(['작품 ' + n + ' · 피드백 쓰기', 60]); }
+const rt = { i: 0, remain: ROUND[0][1], running: false, last: 0 };
+function initRound() {
+  const label = document.getElementById('rLabel'), time = document.getElementById('rTime');
+  const btn = document.getElementById('rStart'), steps = document.getElementById('rSteps');
+  steps.innerHTML = ROUND.map((r, k) => '<i style="flex:' + r[1] + '"></i>').join('');
+  const ui = () => {
+    if (!document.getElementById('rLabel')) return;
+    const done = rt.i >= ROUND.length;
+    label.textContent = done ? '라운드 끝! 역할을 바꿔요' : (rt.running ? '' : '⏸ ') + ROUND[rt.i][0];
+    time.textContent = done ? '0:00' : fmt(rt.remain);
+    btn.textContent = rt.running ? '⏸ 멈춤' : (rt.i === 0 && rt.remain === ROUND[0][1] ? '▶ 라운드 시작' : '▶ 계속');
+    btn.disabled = done;
+    [...steps.children].forEach((e, k) => { e.className = k < rt.i ? 'done' : k === rt.i ? 'cur' : ''; });
+  };
+  btn.onclick = () => { rt.running = !rt.running; rt.last = performance.now(); if (rt.running) chime(1); ui(); };
+  document.getElementById('rReset').onclick = () => { rt.i = 0; rt.remain = ROUND[0][1]; rt.running = false; ui(); };
+  rt.ui = ui;
+  ui();
+}
+setInterval(() => {
+  const now = performance.now();
+  if (rt.running) {
+    rt.remain -= (now - rt.last) / 1000;
+    if (rt.remain <= 0) {
+      rt.i += 1;
+      if (rt.i >= ROUND.length) { rt.running = false; chime(4); }
+      else { rt.remain = ROUND[rt.i][1]; chime(rt.i % 2 ? 1 : 2); }
+    }
+    if (rt.ui) rt.ui();
+  }
+  rt.last = now;
+}, 250);
+
+// ----- 키보드: ← → 카드 이동 -----
+window.addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
+  if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
+});
+
+// ----- 활동지 웹앱 열기 -----
+document.getElementById('sheetBtn').onclick = () => {
+  if (WEBAPP_URL) window.open(WEBAPP_URL, '_blank', 'noopener');
+  else alert('활동지 웹앱 주소가 아직 없어요.\n선생님: lesson.html 파일의 WEBAPP_URL에 웹 앱 주소를 넣어 주세요.');
+};
+
+document.getElementById('galleryBtn').onclick = () => {
+  if (WEBAPP_URL) window.open(WEBAPP_URL + '?page=gallery', '_blank', 'noopener');
+  else alert('활동지 웹앱 주소가 아직 없어요.\n선생님: lesson.html 파일의 WEBAPP_URL에 웹 앱 주소를 넣어 주세요.');
+};
+
+// ----- 전자칠판 모드 -----
+const boardBtn = document.getElementById('boardBtn');
+function setBoard(on) {
+  document.documentElement.classList.toggle('board', on);
+  boardBtn.setAttribute('aria-pressed', String(on));
+  store.set('lesson_board', on);
+}
+boardBtn.onclick = () => setBoard(!document.documentElement.classList.contains('board'));
+setBoard(store.get('lesson_board', false));
+
+render();
+setTimerFor(curCard(), false);
+</script>
+</body>
+</html>
